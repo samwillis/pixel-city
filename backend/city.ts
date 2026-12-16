@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import site from "./site.generated.json";
 
 import { bodyLimit } from "hono/body-limit";
 import { createHash } from "node:crypto";
@@ -24,6 +25,28 @@ const rt = createRealtime({
   db: new URL(process.env.DATABASE_URL!).pathname.slice(1),
 });
 const app = new Hono<{ Variables: { guest: string } }>();
+const assets = new Map(
+  Object.entries(site).map(([path, file]) => [
+    path,
+    { type: file.type, body: Buffer.from(file.data, "base64") },
+  ]),
+);
+app.get("*", (c) => {
+  const path = c.req.path;
+  const html = path === "/" || /^\/city\/[a-f0-9-]+\/?$/i.test(path);
+  const file = assets.get(html ? "/index.html" : path);
+  if (!file) return c.notFound();
+  return new Response(file.body, {
+    headers: {
+      "Content-Type": file.type,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": path.startsWith("/assets/")
+        ? "public, max-age=31536000, immutable"
+        : "no-cache",
+      "Referrer-Policy": "strict-origin",
+    },
+  });
+});
 const uuid = (s: unknown) =>
   typeof s === "string" &&
   /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s);

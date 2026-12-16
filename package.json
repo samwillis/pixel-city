@@ -4,11 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "vite build && node scripts/site.mjs && tsc --noEmit",
     "start": "vite preview",
     "db:setup": "node --env-file=.env.local --import tsx db.ts",
     "test": "node --env-file=.env.local node_modules/@playwright/test/cli.js test",
-    "deploy:api": "npx --yes neonctl@latest deploy --project-id gentle-mud-67803222 --branch main --env .env.local --no-env-pull"
+    "deploy": "npm run build && npx --yes neonctl@latest deploy --project-id gentle-mud-67803222 --branch main --env .env.local --no-env-pull",
+    "test:hosted": "TEST_ORIGIN=https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech npm test"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",

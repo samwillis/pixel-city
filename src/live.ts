@@ -23,7 +23,7 @@ export async function post(path: string, data: object = {}) {
     method: "POST",
     // Sending JSON as plain text keeps these cross-origin POSTs simple.
     credentials: "omit",
-    referrerPolicy: "no-referrer",
+    referrerPolicy: "strict-origin",
     redirect: "error",
     body: JSON.stringify({ ...data, guest }),
     keepalive: path.endsWith("leave"),

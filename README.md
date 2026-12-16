@@ -1,8 +1,10 @@
 # Pixel City
 
-Build a shared 24 × 24 island in React, Vite and Canvas 2D. A Hono API runs on Neon Functions (Node.js 24) in Frankfurt. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets. Vercel is configured for static hosting and the city route only.
+[Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
 
-The browser keeps a random guest ID per room in local storage and sends it in the POST body. Each request is a simple cross-origin text POST carrying JSON, with no cookies or credentials in the URL. The Function checks the allowed origin, hashes the guest ID and looks up the corresponding player. This is a shared guest demo. Anyone with a room link can edit. Rate limits are per Function isolate.
+Build a shared 24 × 24 island in React, Vite and Canvas 2D. One Neon Function running Hono on Node.js 24 in Frankfurt serves the frontend and API. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets.
+
+The browser keeps a random guest ID per room in local storage and sends it in the POST body. Each request is a text POST carrying JSON, with no cookies or credentials in the URL. The Function checks the allowed origin, hashes the guest ID and looks up the corresponding player. This is a shared guest demo. Anyone with a room link can edit. Rate limits are per Function isolate.
 
 ## Run locally
 
@@ -18,8 +20,9 @@ Open [localhost:5173](http://localhost:5173). For a production build, stop the d
 ## Backend and hosting
 
 - The local `.env.local` supplies `DATABASE_URL`, `NEON_REALTIME_URL` and `NEON_REALTIME_SECRET` for schema setup, tests and Function deployment. Keep these server-side. The static frontend needs none of them.
-- `npm run db:setup` applies the schema. `npm run deploy:api` deploys the city Function to the Pixel City project's main branch. The Function receives its database connection from Neon.
-- `vercel.json` builds the frontend and serves `index.html` for room links. After assigning a hosting domain, set `CITY_ORIGIN` in the local deployment environment to its HTTPS origin and apply the origin update with `npm run deploy:api -- --update-existing`. This includes the new origin in both Realtime and Function allowlists. Keep the variable set for later deploys. Use the canonical production domain for invites.
+- `npm run db:setup` applies the schema. The Function receives its database connection from Neon.
+- `npm run deploy` builds the Vite app, embeds its public output using `scripts/site.mjs`, checks TypeScript and deploys the city Function to the Pixel City project's main branch. Run the build before standalone type checks to generate the ignored asset manifest.
+- The Function serves the same entry page for `/` and `/city/<id>`. Hashed assets are cached for a year. Both local and hosted browser origins are configured in `neon.ts`.
 
 ## Try it
 
@@ -32,6 +35,6 @@ Both tabs show the exact SQL sealed by the server. The compact tables omit inter
 
 ## Verify
 
-Run `npm test` with Chrome installed. Playwright uses the current server or starts one. Tests create temporary rooms in the configured database and remove them afterwards. Coverage includes eight clients, a full island, attribution, room isolation, touch input, roads, cursor queries and timing.
+Run `npm test` with Chrome installed, or `npm run test:hosted` to target the deployed Function. Playwright uses the current server or starts one. Tests create temporary rooms in the configured database and remove them afterwards. Coverage includes eight clients, a full island, attribution, room isolation, touch input, roads, cursor queries and timing.
 
 [Sprite sheet](./buildings.png) · [Design plan](./PLAN.md)
