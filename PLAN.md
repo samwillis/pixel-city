@@ -1,6 +1,6 @@
 # Pixel City
 
-A multiplayer isometric city you can share with a link. Eight friends turn a grass island into a town. As each building goes up, a tiny flag shows who built it. The live SQL inspector shows the same placement arriving with the builder’s name and colour.
+A multiplayer isometric city you can share with a link. Eight friends turn a coastal island into a town. As each building goes up, a tiny flag shows who built it. The live SQL inspector shows the same placement arriving with the builder’s name and colour.
 
 **First milestone** — Open the same URL in two browsers. When Sam places a house, the second browser should show the house, Sam’s flag and a matching result row. Hover over the house to see “Built by Sam”.
 
@@ -8,7 +8,7 @@ A multiplayer isometric city you can share with a link. Eight friends turn a gra
 
 1. On the home page, choose **Create a city**. Give it an optional display name. The server creates a persistent room and redirects to `/city/<random-id>`. Renaming the city keeps the link working.
 2. **Copy invite link** shares the current URL. Anyone with the link can join and build. Give guests an editable nickname and colour, remembered on that device. No account or public room directory in v1. Explain the link's edit access before sharing.
-3. Start with a 24 × 24 grass island, space for several neighbourhoods. Pick a road, cottage, tower, shop, tree or park. Hover for a translucent preview, tap to place, drag to lay roads, or erase one tile. Show named cursors in each builder’s colour. Match the flag on each building to its builder’s cursor. Hover or tap to see a small avatar and the builder’s name.
+3. Start with a 36 × 36 island with a river, beach and groves, space for several neighbourhoods. Pick a road, cottage, tower, shop, tree or park. Hover for a translucent preview, tap to place, drag to paint roads, beaches or water, or erase back to grass. Show named cursors in each builder’s colour. Match the flag on each building to its builder’s cursor. Hover or tap to see a small avatar and the builder’s name.
 4. Let any builder toggle **Day / Night**. Windows glow, shop signs light up and the grass cools to blue. Keep the same camera and silhouettes so the change reads instantly.
 5. Open **Live SQL** to watch the subscribed query and returned rows. Close it to use the whole screen for building. Reloading or returning later restores the city.
 
@@ -31,7 +31,7 @@ Stack — TypeScript, React, Vite, Canvas 2D, a Hono API on Neon Functions and N
 | `tiles` | One row per occupied (city_id, x, y), with building type, player ID and last edit ID |
 | `presence` | Room, player, connection, cursor position and last heartbeat. Expire stale connections. |
 
-The player who placed the current tile gets credit. Replacing it assigns credit to the new builder. Anyone in the room can still edit it. Start with empty grass so every placed tile has a real builder.
+The player who placed the current tile gets credit. Replacing it assigns credit to the new builder. Anyone in the room can still edit it. Generate a randomized landscape once when the room is created. Store each initial water, beach and tree tile in the same joined result under Nature. Erasing a tile leaves an empty grass cell.
 
 ### One live JOIN for builder attribution
 

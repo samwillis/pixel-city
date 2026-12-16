@@ -1,5 +1,5 @@
 import { X, Activity, Database, MousePointer2, Layers } from "lucide-react";
-import { key } from "./buildings";
+import { key, natureColor } from "./buildings";
 import type { Live } from "./Board";
 import { memo } from "react";
 type Props = Pick<Live, "tiles" | "times" | "sql" | "status" | "changed"> & {
@@ -126,6 +126,7 @@ export const Inspector = memo(function Inspector({
               <tbody>
                 {rows.map((t) => (
                   <tr
+                    data-generated={t.color === natureColor}
                     key={key(t) + t.edit_id + t.color + t.name}
                     className={
                       (flashes.has(key(t)) ? "flash " : "") +

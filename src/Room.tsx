@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { useCity, id } from "./live";
-import { colors, kinds, shortcuts, type Player } from "./buildings";
+import { brush, colors, kinds, shortcuts, type Player } from "./buildings";
 import { art } from "./map";
 import { Board, type Tool } from "./Board";
 import { Inspector } from "./Inspector";
@@ -202,11 +202,11 @@ export function Room() {
           <div className="hint">
             {tool === "Move"
               ? "Drag to pan · Tap to inspect"
-              : tool === "Road"
-                ? "Drag to lay roads"
-                : tool === "Erase"
-                  ? "Tap a tile to erase"
-                  : tool + " · Tap to place"}
+              : brush(tool)
+                ? tool === "Erase"
+                  ? "Drag to restore grass"
+                  : tool + " · Drag to paint"
+                : tool + " · Tap to place"}
           </div>
           <div className="tools box">
             <button

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Scan, MousePointer2 } from "lucide-react";
 import { art, draw, pick, project, pickSprite } from "./map";
 import {
+  natureColor,
+  brush,
   key,
   size,
   kinds,
@@ -132,7 +134,7 @@ export function Board({
   }
   function paint(cell: Cell, g: Gesture) {
     if (tool === "Move") return;
-    // Fill gaps when pointer events skip cells, keeping the road connected.
+    // Fill gaps when pointer events skip cells, keeping painted strokes connected.
     const pos = { ...(g.last ?? cell) };
     for (;;) {
       if (!g.cells.has(key(pos))) {
@@ -174,7 +176,7 @@ export function Board({
             start: { x: e.clientX, y: e.clientY },
             pan,
             drag: false,
-            paint: e.button === 0 && tool === "Road",
+            paint: e.button === 0 && brush(tool),
             cells: new Set<string>(),
           });
           if (cell && g.paint) paint(cell, g);
@@ -200,7 +202,7 @@ export function Board({
           if (!e.isPrimary) return;
           const g = gesture.current;
           gesture.current = null;
-          if (!g || g.drag || e.button !== 0) return;
+          if (!g || g.paint || g.drag || e.button !== 0) return;
           const cell = at(e);
           if (!cell) return;
           if (tool === "Move") pin(key(cell));
@@ -225,7 +227,9 @@ export function Board({
           }}
         >
           <i style={{ background: tile.color }} />
-          Built by {tile.name}
+          {tile.color === natureColor
+            ? tile.building + " · Natural terrain"
+            : "Built by " + tile.name}
         </div>
       )}
       {live.guests.map((g) => {

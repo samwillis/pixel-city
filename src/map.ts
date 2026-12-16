@@ -7,6 +7,7 @@ import {
   size,
 } from "./buildings";
 import { sprite } from "./sprites";
+import { landscape } from "./landscape";
 const cache = new Map<string, HTMLCanvasElement>();
 export function art(
   kind: Kind | "Grass",
@@ -32,6 +33,7 @@ export function pick(x: number, y: number, n: number) {
 export function pickSprite(x: number, y: number, tiles: Tile[]) {
   let front: Cell | null = null;
   for (const tile of tiles) {
+    if (tile.building === "Beach" || tile.building === "Water") continue;
     if (front && front.x + front.y >= tile.x + tile.y) continue;
     const p = project(tile, size);
     const u = Math.floor(x - p.x + 32),
@@ -58,6 +60,16 @@ export function draw(
   const { width, height } = ctx.canvas;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
+  if (n === size) {
+    const base = landscape(tiles, night);
+    ctx.drawImage(
+      base,
+      origin.x - 32 * n * zoom,
+      origin.y - 16 * n * zoom,
+      base.width * zoom,
+      base.height * zoom,
+    );
+  }
   const map = new Map(tiles.map((t) => [key(t), t]));
   for (let layer = 0; layer < 2 * n - 1; layer++) {
     for (let x = Math.max(0, layer - n + 1); x <= Math.min(layer, n - 1); x++) {
@@ -85,27 +97,43 @@ export function draw(
             mask |= bit;
         }
         if (!mask) mask = 3;
-      } else if (!tile) mask = (x * 13 + y * 7 + x * y * 2) % 30;
+      } else if (!tile && n !== size) mask = (x * 13 + y * 7 + x * y * 2) % 30;
       const here = x === preview?.x && y === preview.y;
-      ctx.drawImage(
-        art(tile?.building ?? "Grass", tile?.color ?? "", night, mask),
-        left,
-        top,
-        64 * zoom,
-        80 * zoom,
-      );
-      if (here) {
-        if (preview.building !== "Erase" && !tile) {
-          ctx.globalAlpha = 0.62;
-          ctx.drawImage(
-            art(preview.building, preview.color, night, 3),
-            left,
-            top,
-            64 * zoom,
-            80 * zoom,
-          );
-          ctx.globalAlpha = 1;
-        }
+      const placing =
+        here &&
+        preview.building !== "Erase" &&
+        (!tile ||
+          ["Water", "Beach", "Pines", "Tree", "Blossom"].includes(
+            tile.building,
+          )) &&
+        preview.building !== tile?.building;
+      const ground = n === size ? undefined : "Grass";
+      const kind = tile?.building ?? ground;
+      if (kind && kind !== "Beach" && kind !== "Water" && !placing)
+        ctx.drawImage(
+          art(
+            kind,
+            n === size && ["Tree", "Pines", "Blossom"].includes(kind)
+              ? ""
+              : (tile?.color ?? ""),
+            night,
+            mask,
+          ),
+          left,
+          top,
+          64 * zoom,
+          80 * zoom,
+        );
+      if (placing && preview.building !== "Erase") {
+        ctx.globalAlpha = 0.62;
+        ctx.drawImage(
+          art(preview.building, preview.color, night, 3),
+          left,
+          top,
+          64 * zoom,
+          80 * zoom,
+        );
+        ctx.globalAlpha = 1;
       }
     }
   }

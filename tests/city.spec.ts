@@ -21,7 +21,7 @@ async function create(page: Page) {
 }
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
-const rows = (p: Page) => p.locator("tbody tr");
+const rows = (p: Page) => p.locator('tbody tr:not([data-generated="true"])');
 const build = (p: Page, dx = 0, dy = 0) =>
   p.locator(".board").click({ position: { x: 436 + dx, y: 402 + dy } });
 test("two builders share one joined result, with independent rooms", async ({
@@ -93,7 +93,7 @@ test("touch and compact SQL inspector", async ({ browser }) => {
   await click(p, "Reset view");
   await p.close();
 });
-test("eight simultaneous clients and a full 24 by 24 board", async ({
+test("eight simultaneous clients and a full 36 by 36 board", async ({
   page,
   browser,
 }) => {
@@ -115,12 +115,14 @@ test("eight simultaneous clients and a full 24 by 24 board", async ({
     await pool.query(
       `insert into tiles(city_id,x,y,building,player_id,edit_id)
  select city_id,x,y,'Tree',id,gen_random_uuid()
- from (select city_id,id from players where city_id=$1 limit 1) p
- cross join generate_series(0,23) x cross join generate_series(0,23) y
+ from (select city_id,id from players where city_id=$1 and guest <> '__nature__' limit 1) p
+ cross join generate_series(0,35) x cross join generate_series(0,35) y
  on conflict do nothing`,
       [created[0]],
     );
-    await Promise.all(all.map((p) => expect(rows(p)).toHaveCount(576)));
+    await Promise.all(
+      all.map((p) => expect(p.locator("tbody tr")).toHaveCount(1296)),
+    );
     await click(page, "Apartments");
     await build(page);
     await expect(rows(others[0]).first()).toHaveClass(/pinned/);
@@ -168,10 +170,10 @@ test("cursor SQL, fractional positions and separate timing history", async ({
   expect(new URL(request.url()).search).toBe("");
   expect(request.headers()["content-type"]).toMatch(/^text\/plain/);
 
-  await expect(page.locator(".cursors td").nth(2)).toHaveText("12.13");
+  await expect(page.locator(".cursors td").nth(2)).toHaveText("18.13");
   await expect(page.getByTestId("latency")).toHaveText(/^\d+ ms$/);
   await page.mouse.move(center + 16, 402);
-  await expect(page.locator(".cursors td").nth(2)).toHaveText("12.25");
+  await expect(page.locator(".cursors td").nth(2)).toHaveText("18.25");
   const history = page.locator(".metric polyline");
   await expect(history).toHaveAttribute("points", /.+ .+/);
   const points = await history.getAttribute("points");
@@ -202,7 +204,7 @@ test("catalogue selection previews remotely without creating a tile", async ({
     await expect(other.locator(".city .live")).toBeVisible();
     await click(page, "Build catalogue");
     const dialog = page.getByRole("dialog");
-    await expect(dialog.locator(".choices button")).toHaveCount(48);
+    await expect(dialog.locator(".choices button")).toHaveCount(50);
     for (const [group, name] of [
       ["Business", "Office tower"],
       ["Industry", "Factory"],
@@ -255,4 +257,92 @@ test("catalogue selection previews remotely without creating a tile", async ({
   } finally {
     await other.close();
   }
+});
+
+test("generated water can be erased, repainted and shared", async ({
+  page,
+  browser,
+}) => {
+  await create(page);
+  const natural = (p: Page) => p.locator("tbody tr[data-generated=true]");
+  await expect(natural(page).first()).toBeVisible();
+  const before = await natural(page).count();
+  const water = await natural(page).evaluateAll((rs) =>
+    rs
+      .map((r) => ({
+        x: Number(r.children[0].textContent),
+        y: Number(r.children[1].textContent),
+        kind: r.children[2].textContent,
+      }))
+      .find(
+        ({ x, y, kind }) =>
+          kind === "Water" &&
+          Math.abs(x - y) < 8 &&
+          y !== 18 &&
+          x + y > 20 &&
+          x + y < 50,
+      ),
+  );
+  expect(water).toBeTruthy();
+  const { x, y } = water!;
+  const other = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  });
+  try {
+    await other.goto(page.url());
+    await expect(natural(other)).toHaveCount(before);
+    const edit = () => build(page, 32 * (x - y), 16 * (x + y - 36));
+    await click(page, "Erase");
+    await edit();
+    await expect(natural(other)).toHaveCount(before - 1);
+    await page.reload();
+    await expect(natural(page)).toHaveCount(before - 1);
+    for (const tool of ["Beach", "Water"]) {
+      await click(page, "Build catalogue");
+      await click(page, "Terrain");
+      await click(page, tool);
+      await edit();
+      await expect(rows(other)).toContainText(tool);
+    }
+    // Draw across the open centre, away from randomized groves.
+    await page.mouse.move(372, 370);
+    await page.mouse.down();
+    await page.mouse.move(468, 418, { steps: 1 });
+    await page.mouse.up();
+    await expect(rows(other)).toHaveCount(5);
+    await other.reload();
+    await expect(rows(other)).toHaveCount(5);
+    await expect(natural(other)).toHaveCount(before - 1);
+  } finally {
+    await other.close();
+  }
+});
+
+test("homepage explains live SQL and uses the official day and night logos", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const logo = page.getByRole("img", { name: "Neon", exact: true });
+  for (const mode of ["light", "dark"]) {
+    await expect(logo).toHaveAttribute(
+      "src",
+      "/neon-logo-" + mode + "-mono.svg",
+    );
+    await logo.evaluate((el: HTMLImageElement) => el.decode());
+    await click(page, "Toggle day and night");
+  }
+  await click(page, "About");
+  const dialog = page.getByRole("dialog", { name: "About Pixel City" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Tiles");
+  await expect(dialog).toContainText("Cursors");
+  await expect(
+    dialog.getByText("Neon Realtime", { exact: true }),
+  ).toHaveAttribute("href", "https://neon.com/docs/realtime/overview");
+  await expect(dialog.getByText("GitHub")).toHaveAttribute(
+    "href",
+    "https://github.com/samwillis/pixel-city",
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });

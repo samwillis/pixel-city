@@ -13,6 +13,8 @@ const files = {};
 for (const path of [
   "index.html",
   "icon.svg",
+  "neon-logo-light-mono.svg",
+  "neon-logo-dark-mono.svg",
   ...(await readdir("dist/assets")).map((name) => "assets/" + name),
 ]) {
   const type = types[extname(path)];

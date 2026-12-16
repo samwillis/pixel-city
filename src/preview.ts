@@ -1,4 +1,4 @@
-import "@fontsource/pixelify-sans/700.css";
+import "@fontsource/jersey-10/latin-400.css";
 import { shortcuts } from "./buildings";
 import { sprite } from "./sprites";
 for (const scale of [5, 2, 1]) {

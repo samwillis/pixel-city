@@ -2,7 +2,7 @@
 
 [Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
 
-Build a shared 24 × 24 island in React, Vite and Canvas 2D. One Neon Function running Hono on Node.js 24 in Frankfurt serves the frontend and API. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets.
+Build a shared 36 × 36 island in React, Vite and Canvas 2D. One Neon Function running Hono on Node.js 24 in Frankfurt serves the frontend and API. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets.
 
 The browser keeps a random guest ID per room in local storage and sends it in the POST body. Each request is a text POST carrying JSON, with no cookies or credentials in the URL. The Function checks the allowed origin, hashes the guest ID and looks up the corresponding player. This is a shared guest demo. Anyone with a room link can edit. Rate limits are per Function isolate.
 
@@ -24,10 +24,16 @@ Open [localhost:5173](http://localhost:5173). For a production build, stop the d
 - `npm run deploy` builds the Vite app, embeds its public output using `scripts/site.mjs`, checks TypeScript and deploys the city Function to the Pixel City project's main branch. Run the build before standalone type checks to generate the ignored asset manifest.
 - The Function serves the same entry page for `/` and `/city/<id>`. Hashed assets are cached for a year. Both local and hosted browser origins are configured in `neon.ts`.
 
+## Starting landscape
+
+Each new room gets a randomized coastline, river and groves with space to build near the centre. The Function saves them once as ordinary tiles credited to Nature. Nature has no cursor and does not count as a visitor. Open **Build catalogue → Terrain**, choose **Water** or **Beach** and drag to paint. Banks connect automatically. **Erase** returns any cell to grass. Older grass rooms can use the same tools.
+
+The home screen uses the official Neon [day](https://neon.com/brand/neon-logo-light-mono.svg) and [night](https://neon.com/brand/neon-logo-dark-mono.svg) marks and Jersey 10 pixel lettering.
+
 ## Try it
 
 1. Create a city. Open the invite URL in another browser profile for an independent builder. Tabs in the same profile share identity.
-2. Press **B** or tap the grid icon to browse 48 items in eight categories. Keys 1–8 select the original shortcuts. Click to build, drag to pan or drag the road tool to connect streets. Use the hand to inspect a building and pin its row. Use the wheel or zoom controls to change scale.
+2. Press **B** or tap the grid icon to browse 50 items in nine categories. Keys 1–8 select the original shortcuts. Click to build, drag to pan or drag the road tool to connect streets. Use the hand to inspect a building and pin its row. Use the wheel or zoom controls to change scale.
 3. Change your name or flag colour with the profile button. The **Tiles** subscription joins tiles to players, so your previous buildings update too. Lighting is a shared room setting.
 4. Open **SQL** and switch to **Cursors**. Move across the island to see fractional grid positions and the selected tool for each player. A translucent preview shows other builders’ selections before they commit a tile. Switching to the hand or leaving the board clears the preview. Cursor writes are sampled every 80 ms at most, with one request in flight. The board interpolates remote movement. Inactive cursors disappear after 25 seconds.
 

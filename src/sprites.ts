@@ -217,7 +217,19 @@ export function sprite(
     ],
     ground || kind === "Road" ? "#80bf56" : ink,
   );
-  if (ground) {
+  if (kind === "Water" || kind === "Beach") {
+    const sea = kind === "Water";
+    roof(58, 30, sea ? "#40b9df" : "#ffdb88");
+    for (const [x, y] of [
+      [17, 57],
+      [33, 50],
+      [42, 59],
+      [26, 64],
+    ]) {
+      dot(x, y, sea ? "#85f0e5" : "#e6ac62", sea ? 8 : 3, 2);
+      dot(x + 2, y - 1, ivory, sea ? 4 : 2);
+    }
+  } else if (ground) {
     for (let i = 0; i < 4; i++) {
       const x = 13 + ((mask * 5 + i * 19) % 37),
         y = 52 + ((mask * 7 + i * 9) % 12);
@@ -283,6 +295,9 @@ export function sprite(
       dot(x, y, leaf, 2);
       dot(x + 1, y - 1, ivory);
     }
+    // Natural growth sits directly on the terrain without a raised tile.
+    if (!flag && (kind === "Tree" || kind === "Blossom" || kind === "Pines"))
+      ctx.clearRect(0, 0, 64, 80);
     if (kind === "Park" || kind === "Tree") {
       function tree(x: number, y: number) {
         oval(x + 3, y, 8, 3, leaf, leaf);

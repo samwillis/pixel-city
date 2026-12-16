@@ -10,8 +10,8 @@ CREATE TABLE IF NOT EXISTS players (
 );
 CREATE TABLE IF NOT EXISTS tiles (
  city_id uuid NOT NULL REFERENCES cities ON DELETE CASCADE,
- x int NOT NULL CHECK(x BETWEEN 0 AND 23),
- y int NOT NULL CHECK(y BETWEEN 0 AND 23),
+ x int NOT NULL CHECK(x BETWEEN 0 AND 35),
+ y int NOT NULL CHECK(y BETWEEN 0 AND 35),
  building text NOT NULL, player_id uuid NOT NULL, edit_id uuid NOT NULL,
  PRIMARY KEY(city_id,x,y),
  FOREIGN KEY (city_id,player_id) REFERENCES players(city_id,id)
@@ -34,3 +34,10 @@ BEGIN
  END IF;
 END $$;
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS tool text;
+
+-- Widen existing islands atomically, retaining every placed tile.
+ALTER TABLE tiles
+  DROP CONSTRAINT IF EXISTS tiles_x_check,
+  DROP CONSTRAINT IF EXISTS tiles_y_check,
+  ADD CONSTRAINT tiles_x_check CHECK (x BETWEEN 0 AND 35),
+  ADD CONSTRAINT tiles_y_check CHECK (y BETWEEN 0 AND 35);

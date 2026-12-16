@@ -4,6 +4,7 @@ import site from "./site.generated.json";
 import { bodyLimit } from "hono/body-limit";
 import { createHash } from "node:crypto";
 import { createRealtime, rawSql } from "@neon/realtime/server";
+import { seedCity, terrain } from "./terrain.ts";
 import { pool } from "./pool.ts";
 import { colors, kinds, size } from "../src/buildings.ts";
 const sql = `SELECT t.x, t.y, t.building,
@@ -95,8 +96,9 @@ app.post("/api/create", async (c) => {
     return c.body(null, 429);
   const body = await c.req.json();
   const { rows } = await pool.query(
-    "insert into cities(name) values($1) returning id",
-    [clean(body.name, 32) || "Sunset Bay"],
+    "WITH city AS (INSERT INTO cities(name) VALUES($1) RETURNING id)" +
+      seedCity,
+    [clean(body.name, 32) || "Sunset Bay", JSON.stringify(terrain())],
   );
   return c.json(rows[0]);
 });
