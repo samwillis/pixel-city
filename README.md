@@ -37,4 +37,4 @@ Both tabs show the exact SQL sealed by the server. The compact tables omit inter
 
 Run `npm test` with Chrome installed, or `npm run test:hosted` to target the deployed Function. Playwright uses the current server or starts one. Tests create temporary rooms in the configured database and remove them afterwards. Coverage includes eight clients, a full island, attribution, room isolation, touch input, roads, cursor queries and timing.
 
-[Full catalogue](./catalogue.png) · [Landmark revisions](./landmarks.png) · [Original sprite studies](./buildings.png) · [Design plan](./PLAN.md)
+[Full catalogue](./catalogue.png) · [Sprite comparisons](./revisions.png) · [Landmark revisions](./landmarks.png) · [Original sprite studies](./buildings.png) · [Design plan](./PLAN.md)
