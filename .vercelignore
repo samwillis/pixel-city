@@ -1,0 +1,12 @@
+.env*
+.neon
+backend
+neon.ts
+tests
+test-results
+playwright*
+db.ts
+schema.sql
+preview.html
+buildings.png
+*.md

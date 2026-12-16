@@ -1,0 +1,18 @@
+import { defineConfig } from "@neon/config/v1";
+const allowedOrigins = ["http://localhost:5173", "http://127.0.0.1:5173"];
+if (process.env.CITY_ORIGIN)
+  allowedOrigins.push(new URL(process.env.CITY_ORIGIN).origin);
+export default defineConfig({
+  preview: { realtime: { allowedOrigins } },
+  functions: {
+    city: {
+      name: "Pixel City API",
+      source: "backend/city.ts",
+      env: {
+        APP_ORIGINS: allowedOrigins.join(","),
+        LIVE_SECRET: process.env.NEON_REALTIME_SECRET!,
+        LIVE_URL: process.env.NEON_REALTIME_URL!,
+      },
+    },
+  },
+});

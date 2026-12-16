@@ -3,19 +3,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file=.env.local --import tsx server.ts",
+    "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "start": "node --env-file=.env.local --import tsx server.ts --production",
+    "start": "vite preview",
     "db:setup": "node --env-file=.env.local --import tsx db.ts",
-    "test": "node --env-file=.env.local node_modules/@playwright/test/cli.js test"
+    "test": "node --env-file=.env.local node_modules/@playwright/test/cli.js test",
+    "deploy:api": "npx --yes neonctl@latest deploy --project-id gentle-mud-67803222 --branch main --env .env.local --no-env-pull"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/pixelify-sans": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
+    "@neon/config": "^1.16.0",
+    "@neon/functions": "^0.11.0",
     "@neon/realtime": "^0.2.3",
-    "express": "^5.3.0",
-    "express-rate-limit": "^8.7.6",
+    "hono": "^4.13.26",
     "lucide-react": "^1.91.0",
     "pg": "^8.23.1",
     "react": "^19.3.1",
@@ -25,7 +27,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",

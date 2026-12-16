@@ -1,18 +1,25 @@
 # Pixel City
 
-Build a shared 24 × 24 island in React, Vite and Canvas 2D. The Node server writes to Neon Postgres and seals room-specific queries. Browsers subscribe directly through Neon Realtime.
+Build a shared 24 × 24 island in React, Vite and Canvas 2D. A Hono API runs on Neon Functions (Node.js 24) in Frankfurt. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets. Vercel is configured for static hosting and the city route only.
+
+The browser keeps a random guest ID per room in local storage and sends it in the POST body. Each request is a simple cross-origin text POST carrying JSON, with no cookies or credentials in the URL. The Function checks the allowed origin, hashes the guest ID and looks up the corresponding player. This is a shared guest demo. Anyone with a room link can edit. Rate limits are per Function isolate.
 
 ## Run locally
 
-Use Node 22.12+ and a Neon project with Realtime enabled. Allow `http://localhost:5173` in the branch's Realtime origins. This checkout already has the local configuration. On a fresh checkout, put `DATABASE_URL`, `NEON_REALTIME_URL` and `NEON_REALTIME_SECRET` in the ignored `.env.local` file.
+Use Node 22.12+ and npm. The frontend defaults to the deployed Pixel City Function. Set `VITE_CITY_API` to use a different Function origin.
 
 ```sh
 npm ci
-npm run db:setup
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). For a production build, stop the development server, run `npm run build`, then `npm start`. Both modes bind to localhost by default. To share beyond this machine, serve the app and API together over HTTPS, configure the host and port, and allow that origin on the Neon branch. Treat room URLs as editable links. Anyone with one can replace or erase tiles.
+Open [localhost:5173](http://localhost:5173). For a production build, stop the development server, run `npm run build`, then `npm start`.
+
+## Backend and hosting
+
+- The local `.env.local` supplies `DATABASE_URL`, `NEON_REALTIME_URL` and `NEON_REALTIME_SECRET` for schema setup, tests and Function deployment. Keep these server-side. The static frontend needs none of them.
+- `npm run db:setup` applies the schema. `npm run deploy:api` deploys the city Function to the Pixel City project's main branch. The Function receives its database connection from Neon.
+- `vercel.json` builds the frontend and serves `index.html` for room links. After assigning a hosting domain, set `CITY_ORIGIN` in the local deployment environment to its HTTPS origin and apply the origin update with `npm run deploy:api -- --update-existing`. This includes the new origin in both Realtime and Function allowlists. Keep the variable set for later deploys. Use the canonical production domain for invites.
 
 ## Try it
 

@@ -147,7 +147,15 @@ test("cursor SQL, fractional positions and separate timing history", async ({
   const center = await page
     .locator(".board")
     .evaluate((el) => Math.round(el.clientWidth / 2));
+  const movement = page.waitForRequest(
+    (r) => r.url().endsWith("/cursor") && r.method() === "POST",
+  );
   await page.mouse.move(center + 8, 402);
+  const request = await movement;
+  expect(new URL(request.url()).hostname).toMatch(/\.aws\.neon\.tech$/);
+  expect(new URL(request.url()).search).toBe("");
+  expect(request.headers()["content-type"]).toMatch(/^text\/plain/);
+
   await expect(page.locator(".cursors td").nth(2)).toHaveText("12.13");
   await expect(page.getByTestId("latency")).toHaveText(/^\d+ ms$/);
   await page.mouse.move(center + 16, 402);

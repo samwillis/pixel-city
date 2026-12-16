@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["*.ts", "src", "tests"]
+  "include": ["*.ts", "src", "backend", "tests"]
 }

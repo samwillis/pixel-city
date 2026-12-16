@@ -20,7 +20,7 @@ Design the recording view at 1080 × 1350. Give the city the upper 60%, with a c
 
 ## What actually syncs
 
-Proposed stack — TypeScript, React, Vite, Canvas 2D, a small Node API and Neon Postgres with [Neon Realtime](https://neon.com/docs/realtime/overview) (beta). Start with plain SQL so the inspector can display exactly what the app subscribes to.
+Stack — TypeScript, React, Vite, Canvas 2D, a Hono API on Neon Functions and Neon Postgres with [Neon Realtime](https://neon.com/docs/realtime/overview) (beta). Start with plain SQL so the inspector can display exactly what the app subscribes to.
 
 | Table | Purpose |
 | --- | --- |

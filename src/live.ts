@@ -12,11 +12,20 @@ import {
   type Kind,
 } from "./buildings";
 export const id = location.pathname.split("/")[2];
-export async function post(path: string, data: unknown = {}) {
-  const res = await fetch("/api/" + path, {
+export const api =
+  import.meta.env.VITE_CITY_API ??
+  "https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech";
+const guestKey = "pixel:guest:" + (id || "home");
+const guest = localStorage.getItem(guestKey) ?? crypto.randomUUID();
+localStorage.setItem(guestKey, guest);
+export async function post(path: string, data: object = {}) {
+  const res = await fetch(api + "/api/" + path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    // Sending JSON as plain text keeps these cross-origin POSTs simple.
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    body: JSON.stringify({ ...data, guest }),
     keepalive: path.endsWith("leave"),
   });
   if (!res.ok)
@@ -29,7 +38,7 @@ export async function post(path: string, data: unknown = {}) {
     );
   return res.json();
 }
-const request = (action: string, data?: unknown) =>
+const request = (action: string, data?: object) =>
   post(id + "/" + action, data);
 const random = Math.floor(Math.random() * colors.length);
 const initial: Player = JSON.parse(
