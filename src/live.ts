@@ -10,6 +10,7 @@ import {
   type Guest,
   type City,
   type Kind,
+  type Tool,
 } from "./buildings";
 export const id = location.pathname.split("/")[2];
 export const api =
@@ -52,7 +53,11 @@ type Seals = {
   guests: SealedLiveQuery<Guest>;
   city: SealedLiveQuery<City>;
 };
-export function useCity() {
+export function useCity(tool: Tool) {
+  const selected = useRef(tool);
+  useEffect(() => {
+    selected.current = tool;
+  }, [tool]);
   const [player, setPlayer] = useState(initial);
   const [city, setCity] = useState<City>();
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -181,7 +186,7 @@ export function useCity() {
         sent = 0,
         sending = false;
       const tick = setInterval(async () => {
-        const pos = key(cursor.current);
+        const pos = key(cursor.current) + ":" + selected.current;
         if (
           sending ||
           document.hidden ||
@@ -193,7 +198,12 @@ export function useCity() {
         if (observing && pos !== last && cursor.current.x !== -1)
           moving.set(move_id, performance.now());
         try {
-          await request("cursor", { ...cursor.current, connection, move_id });
+          await request("cursor", {
+            ...cursor.current,
+            tool: selected.current,
+            connection,
+            move_id,
+          });
           sent = Date.now();
           last = pos;
         } catch {

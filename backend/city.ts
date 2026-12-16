@@ -14,7 +14,7 @@ WHERE t.city_id = $1`;
 const queries = {
   tiles: sql,
   city: "SELECT name, night FROM cities WHERE id = $1",
-  guests: `SELECT s.x, s.y, p.name, p.color,
+  guests: `SELECT s.x, s.y, s.tool, p.name, p.color,
        s.connection, s.seen, s.move_id
 FROM presence s
 JOIN players p ON p.id = s.player_id
@@ -131,15 +131,16 @@ app.post("/api/:city/:action", async (c) => {
     if (
       !uuid(connection) ||
       !uuid(body.move_id) ||
+      (body.tool != null && ![...kinds, "Move", "Erase"].includes(body.tool)) ||
       ![x, y].every((n) => Number.isFinite(n) && n >= -1 && n < size)
     )
       return c.body(null, 400);
     const update = await pool.query(
-      `insert into presence(city_id,connection,player_id,x,y,move_id)
-    select city_id,$2,id,$4,$5,$6 from players where city_id=$1 and guest=$3
-    on conflict(city_id,connection) do update set x=$4,y=$5,seen=now(),move_id=$6
+      `insert into presence(city_id,connection,player_id,x,y,move_id,tool)
+    select city_id,$2,id,$4,$5,$6,$7 from players where city_id=$1 and guest=$3
+    on conflict(city_id,connection) do update set x=$4,y=$5,seen=now(),move_id=$6,tool=$7
     where presence.player_id=excluded.player_id`,
-      [city, connection, guest, x, y, body.move_id],
+      [city, connection, guest, x, y, body.move_id, body.tool ?? null],
     );
     if (!update.rowCount) return c.body(null, 403);
     return c.json({ ok: true });

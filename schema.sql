@@ -33,3 +33,4 @@ BEGIN
                         ALTER COLUMN y TYPE double precision;
  END IF;
 END $$;
+ALTER TABLE presence ADD COLUMN IF NOT EXISTS tool text;

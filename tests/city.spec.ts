@@ -77,6 +77,11 @@ test("touch and compact SQL inspector", async ({ browser }) => {
   await expect(p.locator("pre")).toContainText("FROM presence");
   await p.getByRole("tab", { name: "Tiles" }).tap();
   await click(p, "Close SQL");
+  await p.getByRole("button", { name: "Build catalogue" }).tap();
+  const picker = p.getByRole("dialog");
+  await picker.getByRole("button", { name: "Nature" }).tap();
+  await picker.getByRole("button", { name: "Pond" }).tap();
+  await expect(p.locator(".hint")).toContainText("Pond");
   await click(p, "Zoom in");
   await click(p, "Reset view");
   await p.close();
@@ -176,4 +181,52 @@ test("cursor SQL, fractional positions and separate timing history", async ({
   await expect(rows(page)).toHaveCount(1);
   await tab("Cursors");
   await expect(page.getByTestId("latency")).toHaveText(/^\d+ ms$/);
+});
+test("catalogue selection previews remotely without creating a tile", async ({
+  page,
+  browser,
+}) => {
+  await create(page);
+  const other = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  });
+  try {
+    await other.goto(page.url());
+    await expect(other.locator(".city .live")).toBeVisible();
+    await click(page, "Build catalogue");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.locator(".choices button")).toHaveCount(36);
+    await dialog.getByRole("button", { name: "Landmarks" }).click();
+    await expect(dialog.locator(".choices button")).toHaveCount(6);
+    await dialog.getByRole("button", { name: "Windmill" }).click();
+    await page.mouse.move(436, 402);
+    const ghost = other.locator(".ghost");
+    await expect(ghost).toHaveAttribute("aria-label", /previewing Windmill/);
+    await expect(ghost).toBeVisible();
+    await expect(rows(other)).toHaveCount(0);
+    await other.getByRole("tab", { name: "Cursors" }).click();
+    await expect(rows(other).filter({ hasText: "Windmill" })).toHaveCount(1);
+    await page.keyboard.press("1");
+    await expect(ghost).toHaveAttribute("aria-label", /previewing Cottage/);
+    await page.keyboard.press("Escape");
+    await expect(ghost).toHaveCount(0);
+    await page.keyboard.press("b");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Castle" })
+      .click();
+    await page.mouse.move(436, 402);
+    await expect(ghost).toHaveAttribute("aria-label", /previewing Castle/);
+    await other.getByRole("tab", { name: "Tiles" }).click();
+    await expect(rows(other)).toHaveCount(0);
+    await build(page);
+    await expect(rows(other)).toContainText("Castle");
+    await expect(ghost).toHaveCount(0);
+    await page.mouse.move(510, 420);
+    await expect(ghost).toBeVisible();
+    await page.mouse.move(1000, 200);
+    await expect(ghost).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
 });

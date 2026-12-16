@@ -1,9 +1,60 @@
 import { useEffect, useRef, useState } from "react";
 import { Minus, Plus, Scan, MousePointer2 } from "lucide-react";
-import { draw, pick, project, pickSprite } from "./map";
-import { key, size, type Cell, type Kind } from "./buildings";
+import { art, draw, pick, project, pickSprite } from "./map";
+import {
+  key,
+  size,
+  kinds,
+  type Cell,
+  type Tool,
+  type Guest,
+} from "./buildings";
 import type { useCity } from "./live";
-export type Tool = Kind | "Erase" | "Move";
+export type { Tool } from "./buildings";
+function Ghost({
+  guest,
+  zoom,
+  night,
+  ox,
+  oy,
+}: {
+  guest: Guest;
+  zoom: number;
+  night: boolean;
+  ox: number;
+  oy: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { tool, color } = guest;
+  const kind =
+    tool && tool !== "Move" && tool !== "Erase" && kinds.includes(tool)
+      ? tool
+      : null;
+  useEffect(() => {
+    if (!kind || !ref.current) return;
+    const ctx = ref.current.getContext("2d")!;
+    ctx.clearRect(0, 0, 64, 80);
+    ctx.drawImage(art(kind, color, night, kind === "Road" ? 3 : 0), 0, 0);
+  }, [kind, color, night]);
+  if (!kind) return null;
+  const p = project({ x: Math.round(guest.x), y: Math.round(guest.y) }, size);
+  return (
+    <canvas
+      ref={ref}
+      className="ghost"
+      aria-label={guest.name + " previewing " + kind}
+      width={64}
+      height={80}
+      style={{
+        left: ox + (p.x - 32) * zoom,
+        top: oy + (p.y - 58) * zoom,
+        width: 64 * zoom,
+        height: 80 * zoom,
+        filter: "drop-shadow(0 2px 0 " + color + ")",
+      }}
+    />
+  );
+}
 export type Live = ReturnType<typeof useCity>;
 type Gesture = {
   start: Cell;
@@ -136,6 +187,7 @@ export function Board({
               dy = e.clientY - g.start.y;
             if (Math.hypot(dx, dy) > 5) g.drag = true;
             if (g.drag && !g.paint) {
+              cursor.current = { x: -1, y: -1 };
               clamp(g.pan.x + dx, g.pan.y + dy);
               point(null);
               return;
@@ -155,6 +207,7 @@ export function Board({
           else paint(cell, g);
         }}
         onPointerCancel={() => {
+          cursor.current = { x: -1, y: -1 };
           gesture.current = null;
           point(null);
         }}
@@ -176,6 +229,33 @@ export function Board({
         </div>
       )}
       {live.guests.map((g) => {
+        if (
+          g.x === -1 ||
+          g.y === -1 ||
+          !g.tool ||
+          g.tool === "Move" ||
+          g.tool === "Erase"
+        )
+          return null;
+        const cell = { x: Math.round(g.x), y: Math.round(g.y) };
+        if (
+          cell.x >= size ||
+          cell.y >= size ||
+          tiles.some((t) => key(t) === key(cell) && t.building === g.tool)
+        )
+          return null;
+        return (
+          <Ghost
+            key={g.connection}
+            guest={g}
+            zoom={zoom}
+            ox={ox}
+            oy={oy}
+            night={!!city?.night}
+          />
+        );
+      })}
+      {live.guests.map((g) => {
         if (g.x === -1) return null;
         const p = project(g, size);
         return (
@@ -185,7 +265,10 @@ export function Board({
             style={{ left: ox + p.x * zoom, top: oy + p.y * zoom }}
           >
             <MousePointer2 fill={g.color} />
-            <span style={{ background: g.color }}>{g.name}</span>
+            <span style={{ background: g.color }}>
+              {g.name}
+              {g.tool && g.tool !== "Move" ? " · " + g.tool : ""}
+            </span>
           </div>
         );
       })}

@@ -1,6 +1,8 @@
+import { Catalog } from "./Catalog";
 import { Sea } from "./Sea";
 import { useEffect, useState, useMemo } from "react";
 import {
+  LayoutGrid,
   Sun,
   Moon,
   Link2,
@@ -13,11 +15,11 @@ import {
   Users,
 } from "lucide-react";
 import { useCity, id } from "./live";
-import { colors, kinds, type Player } from "./buildings";
+import { colors, kinds, shortcuts, type Player } from "./buildings";
 import { art } from "./map";
 import { Board, type Tool } from "./Board";
 import { Inspector } from "./Inspector";
-const tools: Tool[] = [...kinds, "Erase", "Move"];
+const tools: Tool[] = [...shortcuts, "Erase", "Move"];
 function Profile({
   initial,
   save,
@@ -81,8 +83,9 @@ function Profile({
   );
 }
 export function Room() {
-  const live = useCity();
   const [tool, select] = useState<Tool>("Cottage");
+  const live = useCity(tool);
+  const [browse, open] = useState(false);
   const [profile, edit] = useState(false);
   const [sql, inspect] = useState(window.innerWidth >= 1050);
   const [cursorTab, switchTab] = useState(false);
@@ -105,13 +108,14 @@ export function Room() {
   }, [city]);
   useEffect(() => {
     function hotkey(e: KeyboardEvent) {
-      if (profile || e.metaKey || e.ctrlKey) return;
+      if (profile || browse || e.metaKey || e.ctrlKey) return;
+      if (e.key.toLowerCase() === "b") open(true);
       if (e.key === "Escape") select("Move");
       if (tools[+e.key - 1]) select(tools[+e.key - 1]);
     }
     window.addEventListener("keydown", hotkey);
     return () => window.removeEventListener("keydown", hotkey);
-  }, [profile]);
+  }, [profile, browse]);
   async function share() {
     try {
       await navigator.clipboard.writeText(location.href);
@@ -205,6 +209,20 @@ export function Room() {
                   : tool + " · Tap to place"}
           </div>
           <div className="tools box">
+            <button
+              className="browse"
+              aria-label="Build catalogue"
+              title="Build catalogue (B)"
+              aria-pressed={!tools.includes(tool)}
+              onClick={() => open(true)}
+            >
+              {!tools.includes(tool) && tool !== "Move" && tool !== "Erase" ? (
+                <img alt="" src={icons.get(tool)} />
+              ) : (
+                <LayoutGrid />
+              )}
+              <small>B</small>
+            </button>
             {tools.map((t, i) => (
               <button
                 key={t}
@@ -239,6 +257,17 @@ export function Room() {
           status={live.status}
           pinned={pinned}
           inspect={inspect}
+        />
+      )}
+      {browse && (
+        <Catalog
+          icons={icons}
+          tool={tool}
+          close={() => open(false)}
+          select={(k) => {
+            select(k);
+            open(false);
+          }}
         />
       )}
       {profile && (

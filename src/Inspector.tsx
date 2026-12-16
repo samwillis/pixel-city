@@ -79,7 +79,7 @@ export const Inspector = memo(function Inspector({
           <table className="cursors">
             <thead>
               <tr>
-                {["name", "color", "x", "y"].map((c) => (
+                {["name", "color", "x", "y", "tool"].map((c) => (
                   <th key={c}>{c}</th>
                 ))}
               </tr>
@@ -106,6 +106,9 @@ export const Inspector = memo(function Inspector({
                         {n === -1 ? "—" : n.toFixed(2)}
                       </td>
                     ))}
+                    <td title={g.tool ?? ""} key={g.tool} className="pulse">
+                      {g.tool ?? "—"}
+                    </td>
                   </tr>
                 ))}
             </tbody>
