@@ -1,10 +1,12 @@
 # Pixel City
 
-[Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
+[Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Juniper Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/7502cd20-bfea-48a9-9f43-33806ec47adf) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
 
 Build a shared 36 × 36 island in React, Vite and Canvas 2D. One Neon Function running Hono on Node.js 24 in Frankfurt serves the frontend and API. It writes to Neon Postgres through a pooled pg connection and seals room-specific queries. Browsers call the Function directly over HTTPS and subscribe directly through Neon Realtime over WebSockets.
 
 The browser keeps a random guest ID per room in local storage and sends it in the POST body. Each request is a text POST carrying JSON, with no cookies or credentials in the URL. The Function checks the allowed origin, hashes the guest ID and looks up the corresponding player. This is a shared guest demo. Anyone with a room link can edit. Rate limits are per Function isolate.
+
+![Juniper Bay with the Neon Realtime SQL inspector open](juniper-bay.png)
 
 ## Run locally
 
@@ -18,6 +20,8 @@ npm run dev
 Open [localhost:5173](http://localhost:5173). For a production build, stop the development server, run `npm run build`, then `npm start`.
 
 ## Backend and hosting
+
+This checkout targets the public Pixel City demo. To host your own copy, update the project ID in the deploy script, the allowed origins in `neon.ts`, the hosted test URL and `VITE_CITY_API` to point to your own deployment. See the [Neon Realtime overview](https://neon.com/docs/realtime/overview) for setup.
 
 - The local `.env.local` supplies `DATABASE_URL`, `NEON_REALTIME_URL` and `NEON_REALTIME_SECRET` for schema setup, tests and Function deployment. Keep these server-side. The static frontend needs none of them.
 - `npm run db:setup` applies the schema. The Function receives its database connection from Neon.
