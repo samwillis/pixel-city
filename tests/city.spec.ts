@@ -79,6 +79,13 @@ test("touch and compact SQL inspector", async ({ browser }) => {
   await click(p, "Close SQL");
   await p.getByRole("button", { name: "Build catalogue" }).tap();
   const picker = p.getByRole("dialog");
+  for (const [group, name] of [
+    ["Business", "Headquarters"],
+    ["Industry", "Power plant"],
+  ]) {
+    await picker.getByRole("button", { name: group }).tap();
+    await expect(picker.getByRole("button", { name })).toBeInViewport();
+  }
   await picker.getByRole("button", { name: "Nature" }).tap();
   await picker.getByRole("button", { name: "Pond" }).tap();
   await expect(p.locator(".hint")).toContainText("Pond");
@@ -195,7 +202,26 @@ test("catalogue selection previews remotely without creating a tile", async ({
     await expect(other.locator(".city .live")).toBeVisible();
     await click(page, "Build catalogue");
     const dialog = page.getByRole("dialog");
-    await expect(dialog.locator(".choices button")).toHaveCount(36);
+    await expect(dialog.locator(".choices button")).toHaveCount(48);
+    for (const [group, name] of [
+      ["Business", "Office tower"],
+      ["Industry", "Factory"],
+    ]) {
+      await dialog.getByRole("button", { name: group }).click();
+      await expect(dialog.locator(".choices button")).toHaveCount(6);
+      await dialog.getByRole("button", { name }).click();
+      await page.mouse.move(436, 402);
+      await expect(other.locator(".ghost")).toHaveAttribute(
+        "aria-label",
+        new RegExp("previewing " + name),
+      );
+      await build(page);
+      await expect(rows(other)).toContainText(name);
+      await click(page, "Erase");
+      await build(page);
+      await expect(rows(other)).toHaveCount(0);
+      await click(page, "Build catalogue");
+    }
     await dialog.getByRole("button", { name: "Landmarks" }).click();
     await expect(dialog.locator(".choices button")).toHaveCount(6);
     await dialog.getByRole("button", { name: "Windmill" }).click();

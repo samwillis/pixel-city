@@ -153,6 +153,43 @@ export function sprite(
       border,
     );
   }
+  // The rear seam runs from (8,41) to the shared roof corner (32,53).
+  // Derive the leading edge and valance from that seam for every shop.
+  function awning(color: string, shadow: string, flat = false) {
+    const depth = flat ? 2 : 4,
+      drop = flat ? 1 : 5;
+    const seam = (i: number, front = false): Point => [
+      8 + 4 * i - (front ? depth : 0),
+      41 + 2 * i + (front ? drop : 0),
+    ];
+    const [x, y] = seam(6, true);
+    poly(shadow, [seam(6), [32, y + 3 - depth / 2], [x, y + 3], [x, y]]);
+    for (let i = 0; i < 6; i++) {
+      const c = !flat && i % 2 ? ivory : color;
+      poly(c, [seam(i), seam(i + 1), seam(i + 1, true), seam(i, true)], c);
+    }
+    const [left, top] = seam(0, true);
+    for (let i = 0; i < 24; i++) {
+      const pale = !flat && Math.floor(i / 4) % 2;
+      dot(
+        left + i,
+        top + Math.floor(i / 2) + 1,
+        flat ? color : pale ? butter : shadow,
+        1,
+        2,
+      );
+    }
+    line(seam(0), seam(6), ink);
+    for (const i of [0, 6]) line(seam(i), seam(i, true), ink);
+    line([left, top], [x, y], ink);
+    line([left, top + 3], [x, y + 3], ink);
+    dot(left, top, ink, 1, 4);
+    dot(x, y, ink, 1, 4);
+    if (kind === "Bookshop") line([left + 2, top + 2], [x - 2, y], ivory);
+    if (kind === "Diner")
+      for (let i = 2; i < 24; i += 4)
+        dot(left + i, top + 1 + i / 2, night ? sky : butter, 2);
+  }
   function pane(x: number, y: number, s: number) {
     wall(x, y, 6, 7, s, glass);
     dot(x + 1, y - 5, sky, 2, 2);
@@ -401,27 +438,11 @@ export function sprite(
       dot(28, 62, butter);
       pane(35, 62, -1);
       pane(45, 57, -1);
-      wall(8, 42, 24, 4, 1, leaf);
-      wall(32, 54, 24, 4, -1, pine);
+      wall(8, 41, 24, 3, 1, leaf);
+      wall(32, 53, 24, 3, -1, pine);
       roof(38, 24, ivory);
       roof(38, 18, "#e9bc8d");
-      for (let i = 0; i < 6; i++) {
-        const x = 10 + i * 4,
-          y = 42 + i * 2,
-          c = i % 2 ? ivory : "#1bc493";
-        poly(
-          c,
-          [
-            [x, y],
-            [x + 4, y + 2],
-            [x, y + 7],
-            [x - 4, y + 5],
-          ],
-          c,
-        );
-        wall(x - 4, y + 8, 4, 3, 1, i % 2 ? butter : pine);
-      }
-      line([6, 47], [30, 59], ink);
+      awning("#1bc493", pine);
       oval(31, 39, 10, 4, ivory);
       oval(39, 34, 4, 4, ivory);
       oval(39, 34, 2, 2, "#db9b67");
@@ -641,28 +662,7 @@ export function sprite(
         block(32, 53, 24, 3, c, dark, c);
         roof(38, 19, "#dbb295");
         band(32, 49, 22, ivory, tan);
-        if (kind === "Diner" || kind === "Bookshop") {
-          wall(8, 45, 24, 4, 1, c);
-          line([9, 43], [31, 54], ivory);
-        } else {
-          for (let i = 0; i < 6; i++) {
-            const x = 10 + 4 * i,
-              y = 41 + 2 * i;
-            const stripe = i % 2 ? ivory : c;
-            poly(
-              stripe,
-              [
-                [x, y],
-                [x + 4, y + 2],
-                [x - 1, y + 8],
-                [x - 5, y + 6],
-              ],
-              stripe,
-            );
-            wall(x - 5, y + 9, 4, 3, 1, i % 2 ? butter : dark);
-          }
-          line([5, 47], [29, 59], ink);
-        }
+        awning(c, dark, kind === "Diner" || kind === "Bookshop");
         if (kind !== "Bookshop") banner(45, 23);
       }
 
@@ -764,6 +764,30 @@ export function sprite(
         pane(23, y, 1);
         pane(35, y, -1);
         pane(44, y - 5, -1);
+      }
+      const silverBlue = "#ccdeec",
+        slate = "#46577c";
+      function ribbon(x: number, y: number, r: number, h: number) {
+        for (const side of [-1, 1]) {
+          wall(x + side, y - 0.5, side * (r - 2), h, -side, glass);
+          for (let j = 3; j < r - 2; j += 4) {
+            dot(x + side * j, y - j / 2 - h + 1, sky, 1, h - 2);
+            dot(x + side * (j + 1), y - (j + 1) / 2 - h, ink, 1, h);
+          }
+        }
+      }
+      function loadingBay(x: number, y: number, w: number) {
+        wall(x, y, w, 12, 1, slate);
+        for (let j = 2; j < 11; j += 3)
+          line([x + 1, y - j], [x + w - 1, y - j + (w - 2) / 2], silverBlue);
+        wall(x - 1, y - 12.5, w + 2, 2, 1, butter);
+      }
+      function crate(x: number, y: number) {
+        block(x, y, 6, 6, butter, tan, ivory);
+        line([x - 6, y - 9], [x, y], wine);
+        line([x - 6, y - 3], [x, y - 6], wine);
+        line([x + 1, y - 2], [x + 5, y - 4], shade);
+        line([x - 3, y - 7.5], [x + 3, y - 10.5], tan);
       }
       switch (kind) {
         case "Cabin":
@@ -1075,8 +1099,7 @@ export function sprite(
             ],
             butter,
           );
-          for (let i = 0; i < 7; i++)
-            dot(9 + i * 3, 43 + Math.floor(i * 1.5), night ? sky : butter, 2);
+
           for (let i = 0; i < 5; i++)
             wall(33 + i * 4, 68 - i * 2, 4, 3, -1, i % 2 ? ivory : ink);
           lamp(11, 50);
@@ -1274,29 +1297,60 @@ export function sprite(
         case "Museum": {
           block(32, 69, 22, 20, shade, "#6c647d", ivory);
           for (const y of [66, 68, 70]) band(32, y, 24, ivory, tan);
-          for (const i of [0, 3]) {
-            wall(11 + i * 6, 55 + i * 3, 3, 15, 1, ivory);
-            wall(34 + i * 6, 65 - i * 3, 3, 15, -1, butter);
-            dot(10 + i * 6, 40 + i * 3, ivory, 5, 2);
-            dot(33 + i * 6, 50 - i * 3, tan, 5, 2);
+          // Each column sits on the stepped plinth under the same cornice.
+          for (const side of [-1, 1]) {
+            for (const d of side === -1 ? [2, 19] : [2, 8, 14, 20]) {
+              const x = 32 + side * d,
+                y = 66 - d / 2;
+              wall(x, y, side * 3, 16, -side, side < 0 ? ivory : butter);
+              for (const level of [y, y - 14])
+                wall(
+                  x - side,
+                  level + 0.5,
+                  side * 5,
+                  2,
+                  -side,
+                  side < 0 ? ivory : tan,
+                );
+            }
           }
-          for (const x of [40, 46])
-            wall(x, 65 - (x - 34) / 2, 3, 15, -1, butter);
           arch(21, 60);
           block(32, 51, 24, 4, ivory, tan, ivory);
-          cap(32, 47, 24, 0, blue);
-          band(32, 45, 22, sky, glass);
-          poly(ivory, [
-            [7, 36],
-            [19, 29],
-            [33, 49],
-          ]);
-          facade(
-            16,
-            34,
-            [".000.", "01110", "01210", "01110", ".000."],
-            [ink, butter, tan],
+          band(32, 49, 23, butter, shade);
+          // Extrude the triangular pediment along the same axis as the walls.
+          const ridge: Point = [20, 24],
+            rear: Point = [44, 12];
+          poly("#41568b", [[8, 35], ridge, rear, [32, 23]]);
+          poly("#457da3", [ridge, rear, [56, 35], [32, 47]]);
+          for (let j = 1; j <= 5; j++) {
+            const x = 20 + j * 2,
+              y = 24 + 4 * j;
+            line([x, y], [x + 23, y - 11.5], "#2c476f");
+            line([x + 1, y + 1], [x + 23, y - 10], "#73b9cb");
+          }
+          line(ridge, rear, ink);
+          line([21, 25], [43, 14], butter);
+          line(rear, [56, 35], ink);
+          wall(32, 47, 24, 2, -1, "#355077");
+          poly(ivory, [[8, 35], ridge, [32, 47]]);
+          poly(
+            butter,
+            [
+              [13, 35],
+              [20, 29],
+              [27, 42],
+            ],
+            tan,
           );
+          facade(
+            18,
+            33,
+            [".000.", "01110", "01210", "01110", ".000."],
+            [shade, ivory, tan],
+          );
+          line([8, 35], [32, 47], ink);
+          line([10, 35], [20, 26], butter);
+          line([20, 25], [31, 46], butter);
           for (let i = 0; i < 3; i++) {
             const x = 14 - 2 * i,
               y = 58 + 2 * i;
@@ -1314,7 +1368,7 @@ export function sprite(
           }
           bush(35, 62);
           bush(46, 56);
-          banner(45, 16);
+          banner(43, 0);
           break;
         }
         case "Lighthouse": {
@@ -1553,10 +1607,6 @@ export function sprite(
               if ((ny < 0 && nx * nx + ny * ny > 0.94) || Math.abs(dx) === 21)
                 continue;
               dot(x, y, c);
-              // The aperture follows a meridian over the top and down the front.
-              const seam = Math.round(32 + 6 * nz);
-              if (x >= seam && x <= seam + Math.round(9 * nz))
-                dot(x, y, x === seam ? steel : ink);
             }
           }
           // Close the steep part of the silhouette between adjacent columns.
@@ -1564,31 +1614,22 @@ export function sprite(
             const half = Math.round(Math.sqrt(441 - dy * dy));
             for (const sign of [-1, 1]) dot(32 + sign * half, 37 + dy, ink);
           }
-          // Recessed bearing and a narrow, stepped brass telescope barrel.
-          stamp(
-            36,
-            28,
-            [
-              "..00000..",
-              ".0111110.",
-              "011222110",
-              "012222210",
-              "012222210",
-              "012222210",
-              "011222110",
-              ".0111110.",
-              "..00000..",
-            ],
-            [ink, steel, navy],
-          );
-          // The barrel runs up-right at 45°. Measure along and across that
-          // axis in half-pixel steps so the lens is concentric with the cuff.
-          for (let y = 8; y <= 35; y++)
-            for (let x = 34; x <= 61; x++) {
-              const along = x - 39 - (y - 31),
-                across = x - 39 + (y - 31);
+          // The tube points up-right along a radius of the dome. Project
+          // the opening, bearing, barrel and lens in this one coordinate frame.
+          const mountX = 40,
+            mountY = 29,
+            length = 30;
+          for (let y = 7; y <= 39; y++)
+            for (let x = 30; x <= 62; x++) {
+              const along = x - mountX - (y - mountY);
+              const across = x - mountX + (y - mountY);
               const width = Math.abs(across);
-              if (along >= 0 && along <= 32 && width <= 6) {
+              const bearing = (across / 11.5) ** 2 + (along / 7.5) ** 2;
+              if (bearing <= 1) {
+                const rim = across < -3 ? silver : across < 3 ? steel : navy;
+                dot(x, y, bearing > 0.76 || bearing < 0.29 ? ink : rim);
+              }
+              if (along >= 0 && along <= length && width <= 6) {
                 const metal =
                   across < -3
                     ? ivory
@@ -1608,7 +1649,7 @@ export function sprite(
                 );
               }
               const radiusSquared =
-                (across / 8.8) ** 2 + ((along - 32) / 5.3) ** 2;
+                (across / 8.8) ** 2 + ((along - length) / 5.3) ** 2;
               if (radiusSquared <= 1)
                 dot(
                   x,
@@ -1622,7 +1663,7 @@ export function sprite(
                         : navy,
                 );
             }
-          dot(54, 14, ivory);
+          dot(mountX + length / 2 - 1, mountY - length / 2 - 1, ivory);
           bush(10, 55);
           bush(40, 60);
           banner(7, 43);
@@ -1712,6 +1753,523 @@ export function sprite(
             ],
             [ink, wine, butter],
           );
+          break;
+        }
+        case "Office tower": {
+          // Set the glass shaft back six pixels on each face of the lobby.
+          const podium = 68,
+            lobbyHeight = 12,
+            ledge = podium - lobbyHeight;
+          const base = ledge - 3,
+            top = 21;
+          block(32, podium, 22, lobbyHeight, ivory, "#486391", silverBlue);
+          band(32, ledge + 2, 22, blue, slate);
+          block(32, base, 16, base - top, "#88dce7", "#366098", ivory);
+          for (let y = base - 2; y >= top + 4; y -= 6) ribbon(32, y, 16, 4);
+          for (const side of [-1, 1])
+            for (const d of [1, 8, 15]) {
+              dot(
+                32 + d * side,
+                top - d / 2,
+                side < 0 ? ivory : "#638ebe",
+                1,
+                base - top,
+              );
+            }
+          block(32, top, 17, 2, ivory, blue, silverBlue);
+          block(32, 16, 7, 3, blue, shade, ivory);
+          const entry = 16,
+            threshold = podium - (32 - entry) / 2;
+          wall(entry, threshold, 10, 9, 1, glass);
+          facade(
+            entry + 1,
+            threshold - 8,
+            [
+              "111101111",
+              "122101221",
+              "122101221",
+              "111101111",
+              "111101111",
+              "111101111",
+              "111101111",
+              "111101111",
+            ],
+            [ink, glass, sky],
+          );
+          wall(entry - 2, threshold - 10, 14, 2, 1, blue);
+          wall(35, podium - 3.5, 16, 6, -1, glass);
+          for (const x of [37, 41, 45, 49])
+            dot(x, podium - 7 - (x - 32) / 2, sky, 1, 4);
+          bush(36, 61);
+          bush(44, 57);
+          banner(37, 1);
+          break;
+        }
+        case "Bank":
+          block(32, 68, 22, 22, ivory, "#8a8ca5", tan);
+          for (const y of [67, 69]) band(32, y, 23, tan, shade);
+          for (const x of [36, 43, 50]) slit(x, 48 - (x - 32) / 2, 11);
+          arch(21, 60);
+          for (const x of [11, 27]) {
+            const y = 56 + (x - 11) / 2;
+            wall(x, y, 4, 18, 1, butter);
+            wall(x - 1, y + 1, 6, 3, 1, ivory);
+            wall(x - 1, y - 15, 6, 3, 1, ivory);
+          }
+          block(32, 48, 24, 4, ivory, tan, "#6aa895");
+          block(32, 42, 18, 4, leaf, pine, "#9cdeaf");
+          block(32, 36, 12, 3, ivory, shade, pine);
+          block(32, 30, 6, 3, ivory, tan, shade);
+          facade(
+            25,
+            11,
+            [
+              "....000000....",
+              "..0011111100..",
+              ".011222222110.",
+              "01122200222110",
+              "01220000002210",
+              "01200200222210",
+              "01200200222210",
+              "01220000002210",
+              "01222200200210",
+              "01222200200210",
+              "01220000002210",
+              "01122200222110",
+              ".011222222110.",
+              "..0011111100..",
+              "....000000....",
+            ],
+            [ink, orange, butter],
+          );
+          band(32, 46, 23, butter, shade);
+          bush(11, 55);
+          bush(40, 59);
+          banner(45, 18);
+          break;
+        case "Hotel":
+          block(32, 69, 20, 40, "#ffbc8c", wine, ivory);
+          for (const y of [38, 48]) floor(y);
+          block(32, 30, 22, 4, ivory, wine, coral);
+          block(32, 23, 13, 5, coral, wine, ivory);
+          for (const x of [35, 44]) pane(x, 62 - (x - 35) / 2, -1);
+          poly(coral, [
+            [12, 62],
+            [19, 58.5],
+            [28, 63],
+            [21, 66.5],
+          ]);
+          wall(18, 62, 10, 12, 1, glass);
+          dot(23, 55, ink, 1, 9);
+          for (const x of [11, 26]) dot(x, 47 + (x - 11) / 2, ink, 1, 13);
+          poly(wine, [
+            [14, 44],
+            [30, 52],
+            [26, 56],
+            [10, 48],
+          ]);
+          wall(10, 51, 16, 3, 1, coral);
+          line([11, 49], [25, 56], butter);
+          wall(46, 46, 10, 22, -1, wine);
+          wall(47, 44, 8, 18, -1, coral);
+          facade(
+            48,
+            28,
+            [
+              "11...11",
+              "11...11",
+              "11...11",
+              "11...11",
+              "1111111",
+              "1111111",
+              "11...11",
+              "11...11",
+              "11...11",
+              "11...11",
+            ],
+            [ink, night ? sky : ivory],
+            -1,
+          );
+          for (const x of [49, 52, 54]) dot(x, 41 - (x - 48) / 2, butter, 1, 2);
+          bush(36, 61);
+          banner(32, 1);
+          break;
+        case "Studio":
+          block(32, 68, 22, 20, "#e28764", wine, ivory);
+          ribbon(32, 61, 22, 10);
+          door(23, 63);
+          block(32, 49, 24, 3, ivory, tan, "#687e9c");
+          // Both panels are inset on the flat roof in diamond coordinates.
+          for (const x of [16, 25]) {
+            const y = 34 + (x - 16) / 2;
+            poly(slate, [
+              [x, y],
+              [x + 13, y - 6.5],
+              [x + 20, y - 3],
+              [x + 7, y + 3.5],
+            ]);
+            for (const j of [4, 8])
+              line([x + j, y - j / 2], [x + j + 7, y - j / 2 + 3.5], blue);
+            line([x + 3, y + 1.5], [x + 16, y - 5], silverBlue);
+          }
+          // An artist's easel outside.
+          line([10, 60], [17, 41], ink);
+          line([23, 66], [17, 41], ink);
+          wall(11, 56, 12, 12, 1, ivory);
+          facade(
+            12,
+            46,
+            [
+              "1111111111",
+              "1111111221",
+              "1111111221",
+              "1133111111",
+              "1333311441",
+              "3333334444",
+              "3333344444",
+              "4444444444",
+            ],
+            [ink, blue, butter, pine, leaf],
+          );
+          bush(43, 56);
+          banner(43, 15);
+          break;
+        case "Coworking":
+          block(32, 68, 22, 15, ivory, "#426a7e", grass);
+          ribbon(32, 63, 22, 8);
+          door(23, 63);
+          block(32, 54, 24, 3, butter, tan, leaf);
+          block(38, 47, 15, 14, butter, orange, ivory);
+          ribbon(38, 44, 15, 8);
+          block(38, 34, 17, 3, ivory, tan, grass);
+          block(45, 27, 5, 3, ivory, shade, slate);
+          for (const [x, y] of [
+            [13, 36],
+            [20, 39],
+            [26, 42],
+            [32, 20],
+            [40, 22],
+          ])
+            bush(x, y);
+          band(38, 32, 16, ivory, tan);
+          bush(36, 61);
+          banner(44, 10);
+          break;
+        case "Headquarters": {
+          // All floors share one centre. With a 2:1 projection the front
+          // corner retreats half a pixel vertically per pixel of setback.
+          let base = 68,
+            previous = 22;
+          for (const [r, h] of [
+            [22, 16],
+            [16, 17],
+            [10, 12],
+          ]) {
+            base -= (previous - r) / 2;
+            block(32, base, r, h, "#46638a", "#31375a", silverBlue);
+            for (const side of [-1, 1]) {
+              for (let d = 3; d <= r - 4; d += 5) {
+                const x = 32 + side * d,
+                  y = base - d / 2;
+                wall(x, y - 2, 3 * side, h - 5, -side, glass);
+                dot(x + side, y - h + 3, sky, 1, h - 7);
+                dot(x - side, y - h + 1, side < 0 ? butter : tan, 1, h - 2);
+              }
+            }
+            base -= h;
+            band(32, base + 1, r - 1, ivory, butter);
+            previous = r;
+          }
+          wall(16, 60, 12, 11, 1, ink);
+          facade(
+            17,
+            50,
+            [
+              "11110111111",
+              "12210112221",
+              "12210112221",
+              "11110111111",
+              "11110111111",
+              "11110111111",
+              "11110111111",
+              "11110111111",
+              "11110111111",
+            ],
+            [ink, glass, sky],
+          );
+          wall(14, 49, 16, 3, 1, butter);
+          line([15, 48], [29, 55], ivory);
+          bush(8, 55);
+          bush(38, 61);
+          bush(44, 58);
+          banner(32, 0);
+          break;
+        }
+        case "Factory":
+          block(32, 69, 22, 18, "#db7752", wine, slate);
+          for (const x of [28, 44]) {
+            const y = x === 28 ? 11 : 15;
+            block(x, 37, 4, 37 - y, coral, wine, ink);
+            for (const level of [y + 5, y + 13])
+              block(x, level, 4, 3, ivory, tan, ink);
+            block(x, y + 1, 5, 3, ivory, tan, ink);
+          }
+          for (const x of [10, 21]) {
+            const y = 40 + (x - 10) / 2;
+            poly(butter, [
+              [x, y],
+              [x, y - 12],
+              [x + 11, y + 5.5],
+            ]);
+            poly("#6389a8", [
+              [x, y - 12],
+              [x + 22, y - 23],
+              [x + 33, y - 5.5],
+              [x + 11, y + 5.5],
+            ]);
+            for (let j = 1; j <= 3; j++)
+              line(
+                [x + 3 * j, y - 12 + 5 * j],
+                [x + 22 + 3 * j, y - 23 + 5 * j],
+                slate,
+              );
+            wall(x + 1, y - 1, 4, 5, 1, glass);
+            dot(x + 2, y - 4, sky, 2, 2);
+          }
+          loadingBay(13, 59, 10);
+          door(25, 65);
+          for (const x of [35, 44]) pane(x, 62 - (x - 35) / 2, -1);
+          banner(8, 44);
+          break;
+        case "Workshop": {
+          block(28, 66, 19, 20, orange, "#ac4e42", slate);
+          block(28, 46, 21, 4, blue, slate, silverBlue);
+
+          poly("#74829e", [
+            [12, 31.5],
+            [28, 23.5],
+            [44, 31.5],
+            [28, 39.5],
+          ]);
+          block(30, 33, 6, 4, ivory, slate, blue);
+          for (let i = 0; i < 3; i++)
+            line([26 + 2 * i, 29 + i], [31 + 2 * i, 26.5 + i], ink);
+          loadingBay(11, 57, 14);
+          wall(31, 53, 13, 6, -1, glass);
+          for (let x = 33; x < 44; x += 4) dot(x, 47 - (x - 31) / 2, sky, 2, 4);
+          // A stack of horizontal tyres on the forecourt.
+          oval(41, 61, 10, 5, leaf, leaf);
+          for (const y of [61, 57, 53]) {
+            oval(41, y, 7, 3, ink);
+            oval(41, y - 1, 7, 3, slate);
+            oval(41, y - 3, 7, 3, "#514967");
+            oval(41, y - 3, 3, 1, ink);
+            dot(35, y - 1, silverBlue, 2);
+          }
+          banner(40, 15);
+          break;
+        }
+        case "Warehouse": {
+          block(28, 66, 20, 22, "#a6b3c9", "#506282", silverBlue);
+          block(28, 45, 21, 4, blue, slate, "#7f96ac");
+          for (let i = 0; i < 5; i++) {
+            const x = 13 + 3 * i,
+              y = 31 + 1.5 * i;
+            line([x, y], [x + 15, y - 7.5], ivory);
+          }
+          loadingBay(9, 56, 8);
+          loadingBay(18, 60.5, 8);
+          wall(31, 51, 14, 5, -1, glass);
+          for (const x of [34, 38, 42]) dot(x, 46 - (x - 31) / 2, ink, 1, 5);
+          // The dock extends eight pixels out from the warehouse wall.
+          wall(28, 66, 8, 2, 1, slate);
+          wall(36, 70, 20, 2, -1, shade);
+          poly("#b9b1aa", [
+            [28, 64],
+            [48, 54],
+            [56, 58],
+            [36, 68],
+          ]);
+          for (const x of [48, 42, 36]) {
+            const y = 68 - (x - 36) / 2;
+            crate(x, y);
+            if (x === 48) crate(x, y - 6);
+          }
+          banner(38, 15);
+          break;
+        }
+        case "Sawmill":
+          block(28, 65, 18, 17, tan, shade, ivory);
+          // Timber shed with a low corrugated roof.
+          poly(wine, [
+            [8, 38],
+            [18, 23],
+            [38, 13],
+            [28, 28],
+          ]);
+          poly(butter, [
+            [9, 38],
+            [18, 24],
+            [29, 48],
+          ]);
+          poly("#cd7042", [
+            [18, 23],
+            [38, 13],
+            [50, 37],
+            [30, 47],
+          ]);
+          for (let i = 0; i < 5; i++)
+            line([20 + 2 * i, 26 + 4 * i], [39 + 2 * i, 16.5 + 4 * i], wine);
+          wall(30, 49, 20, 2, -1, shade);
+          wall(13, 57, 12, 12, 1, ink);
+          slit(18, 32, 5);
+          // The stack rests on two wooden sleepers. Each log is a swept
+          // disc with a closed back end and one visible cut face.
+          for (const k of [3, 12]) wall(27 + k, 62 - k / 2, 15, 2, 1, shade);
+          for (const [x, y] of [
+            [29, 58],
+            [38, 62],
+            [33, 54],
+          ]) {
+            // Project the cut face with horizontal axis (1, 1/2) and
+            // vertical axis (0, sqrt(3/2)). Sweep it along (1, -1/2).
+            for (let dx = -4; dx <= 18; dx++) {
+              for (let dy = -12; dy <= 5; dy++) {
+                const z = dy - dx / 2;
+                const t = Math.max(0, Math.min(14, (1.5 * dx - z) / 2.5));
+                const radius2 = (dx - t) ** 2 + (z + t) ** 2 / 1.5;
+                if (radius2 > 14) continue;
+                const face = dx * dx + (z * z) / 1.5;
+                const height = dy + dx / 2;
+                let c =
+                  height < -2
+                    ? butter
+                    : height < 0
+                      ? tan
+                      : height < 2
+                        ? "#a4563a"
+                        : shade;
+                if (radius2 > 8) c = ink;
+                if (face <= 14)
+                  c =
+                    face > 8
+                      ? ink
+                      : face > 3
+                        ? butter
+                        : face > 0.5
+                          ? tan
+                          : ivory;
+                dot(x + dx, y + dy, c);
+              }
+            }
+          }
+          banner(8, 43);
+          break;
+        case "Power plant": {
+          // Front edges of the foundation and shell follow concentric ellipses.
+          oval(32, 57, 21, 10, slate);
+          oval(32, 55, 21, 10, silverBlue);
+          oval(32, 55, 19, 9, ink);
+          for (let dx = -18; dx <= 18; dx += 4) {
+            const y = 55 + Math.round(9 * Math.sqrt(1 - (dx / 19) ** 2));
+            for (const side of [-1, 1])
+              line(
+                [32 + dx, y],
+                [32 + dx + 2 * side, y - 7],
+                dx < 0 ? ivory : silverBlue,
+              );
+          }
+          // Sample the flared outline by screen row to keep it watertight.
+          for (let y = 16; y <= 58; y++) {
+            const r = Math.round(10 + ((Math.min(y, 50) - 29) / 7) ** 2);
+            for (let dx = -r; dx <= r; dx++) {
+              const edge = 50 + Math.round(8 * Math.sqrt(1 - (dx / 19) ** 2));
+              if (y > edge || Math.abs(dx) > 19) continue;
+              const t = dx / r;
+              const stripe = y - Math.round(5 * Math.sqrt(1 - t * t));
+              const c =
+                t < -0.8
+                  ? silverBlue
+                  : t < -0.28
+                    ? ivory
+                    : t < 0.14
+                      ? silverBlue
+                      : t < 0.66
+                        ? "#95aec9"
+                        : slate;
+              dot(
+                32 + dx,
+                y,
+                Math.abs(dx) === r || y === edge
+                  ? ink
+                  : y > edge - 3
+                    ? slate
+                    : stripe < 24
+                      ? t < -0.25
+                        ? coral
+                        : t < 0.4
+                          ? "#cd454b"
+                          : wine
+                      : stripe === 24
+                        ? ink
+                        : c,
+              );
+            }
+          }
+          oval(32, 16, 15, 7, ivory);
+          oval(32, 16, 12, 5, slate);
+          oval(32, 17, 10, 3, ink, ink);
+          bush(9, 55);
+          bush(43, 57);
+          bush(49, 54);
+          banner(10, 42);
+          break;
+        }
+        case "Silos": {
+          // Separate grain bins share a high conveyor and a service ladder.
+          function bin(x: number, y: number, h: number) {
+            const top = y - h;
+            for (let dx = -11; dx <= 11; dx++) {
+              const arc = Math.round(Math.sqrt(121 - dx * dx) / 2);
+              const shadeColor =
+                dx < -7
+                  ? silverBlue
+                  : dx < -2
+                    ? ivory
+                    : dx < 4
+                      ? silverBlue
+                      : dx < 9
+                        ? "#8192ae"
+                        : slate;
+              dot(x + dx, top, ink, 1, h + arc + 1);
+              if (Math.abs(dx) < 11)
+                dot(x + dx, top + 1, shadeColor, 1, h + arc - 1);
+              for (const band of [4, 12, h - 5])
+                dot(x + dx, top + arc + band, slate);
+              const peak = top - 10 + Math.floor((Math.abs(dx) * 10) / 11);
+              dot(x + dx, peak, ink, 1, top + arc - peak + 1);
+              if (Math.abs(dx) < 11)
+                dot(
+                  x + dx,
+                  peak + 1,
+                  dx < -3 ? butter : dx < 3 ? coral : wine,
+                  1,
+                  top + arc - peak - 1,
+                );
+            }
+            oval(x, top - 10, 3, 1, slate);
+          }
+          oval(32, 57, 23, 9, leaf, leaf);
+          bin(44, 53, 28);
+          bin(20, 56, 32);
+          wall(30, 32, 5, 3, 1, slate);
+          for (const x of [18, 23]) dot(x, 31, ink, 1, 29);
+          for (let y = 33; y < 59; y += 4) line([18, y], [23, y], tan);
+          block(32, 66, 7, 8, tan, shade, ivory);
+          door(26, 63);
+          bush(12, 55);
+          bush(39, 56);
+          banner(44, 2);
           break;
         }
         case "Pines":
@@ -1884,28 +2442,55 @@ export function sprite(
           break;
         case "Bus stop":
           roof(58, 28, "#c6b8a6");
-          block(32, 61, 16, 12, "#94d4e4", "#447399", blue);
-          block(32, 50, 18, 3, blue, "#37519a", ivory);
-          for (let i = 0; i < 3; i++) {
-            line([18 + i * 5, 41 + i * 2], [30 + i * 5, 35 + i * 2], glass);
-            dot(18 + i * 5, 45 + i * 2, ink, 1, 10);
-            dot(19 + i * 5, 46 + i * 2, ivory, 1, 3);
+          block(32, 61, 16, 16, "#94d4e4", "#447399", blue);
+          block(32, 46, 18, 3, blue, "#37519a", ivory);
+          for (const x of [18, 24, 30]) {
+            const y = 36 + (x - 18) / 2;
+            line([x, y], [x + 12, y - 6], "#417398");
+            dot(x, y + 4, ink, 1, 12);
+            dot(x + 1, y + 5, ivory, 1, 4);
           }
-          wall(34, 59, 8, 9, -1, ivory);
+          wall(34, 58, 9, 11, -1, ivory);
           facade(
             36,
-            51,
-            ["1111", "1111", "....", "0000", "000."],
-            [glass, coral],
+            48,
+            ["11111", "11111", ".....", "00000", ".....", "0000."],
+            ["#417398", coral],
             -1,
           );
-          block(23, 63, 8, 4, tan, shade, butter);
-          wall(17, 56, 12, 4, 1, tan);
-          bush(9, 55);
-          dot(46, 41, ink, 2, 20);
+          // Front and rear rails run parallel to the glass. The seat
+          // projects four pixels toward the pavement, rising two at the back.
+          poly(
+            "#998186",
+            [
+              [13, 59],
+              [27, 66],
+              [32, 63.5],
+              [18, 56.5],
+            ],
+            "#998186",
+          );
+          for (const x of [15, 25]) {
+            const y = 56 + (x - 15) / 2;
+            dot(x, y - 2, ink, 2, 6);
+            dot(x + 4, y - 10, ink, 1, 12);
+          }
+          wall(17, 49, 14, 4, 1, tan);
+          line([18, 47], [30, 53], butter);
+          wall(13, 55, 14, 2, 1, shade);
+          wall(27, 62, 4, 2, -1, shade);
+          poly(butter, [
+            [13, 53],
+            [27, 60],
+            [31, 58],
+            [17, 51],
+          ]);
+          line([16, 53], [28, 59], tan);
+          bush(5, 54);
+          dot(52, 38, ink, 2, 22);
           facade(
-            42,
-            39,
+            48,
+            37,
             [
               "0000000000",
               "0111111110",
@@ -1917,14 +2502,17 @@ export function sprite(
               "0111111110",
               "0000000000",
             ],
-            [ink, blue, ivory, glass],
+            [ink, blue, ivory, "#417398"],
             -1,
           );
           break;
         case "Market":
           block(32, 67, 18, 6, tan, shade, butter);
-          for (const x of [16, 32, 48])
-            dot(x, 40 - Math.abs(x - 32) / 2, ink, 2, 21);
+          for (const x of [16, 32, 48]) {
+            const y = 42 - Math.abs(x - 32) / 2;
+            dot(x - 1, y, ink, 3, 20);
+            dot(x, y, tan, 1, 19);
+          }
           for (const [x, y, c] of [
             [20, 54, coral],
             [28, 58, orange],
@@ -1953,11 +2541,23 @@ export function sprite(
                 ],
                 stripe,
               );
-              wall(x, y + 3, side * 4, 3, -side, stripe);
+            }
+            for (let dx = 0; dx <= 20; dx++) {
+              const y = 42 - Math.ceil(dx / 2);
+              const pale = Math.floor(dx / 4) % 2;
+              dot(32 + side * dx, y, ink, 1, 4);
+              if (dx > 0 && dx < 20)
+                dot(
+                  32 + side * dx,
+                  y + 1,
+                  pale ? butter : side < 0 ? wine : shade,
+                  1,
+                  2,
+                );
             }
             line([32, 22], [32 + 20 * side, 32], ink);
           }
-          line([32, 22], [32, 42], ink);
+          line([32, 22], [32, 45], ink);
           bush(8, 56);
           banner(32, 10);
           break;

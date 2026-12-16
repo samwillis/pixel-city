@@ -9,6 +9,22 @@ export const shortcuts = [
 export const catalog = {
   Homes: ["Cottage", "Apartments", "Cabin", "Townhouse", "Villa", "Barn"],
   Shops: ["Café", "Bakery", "Grocer", "Florist", "Bookshop", "Diner"],
+  Business: [
+    "Office tower",
+    "Bank",
+    "Hotel",
+    "Studio",
+    "Coworking",
+    "Headquarters",
+  ],
+  Industry: [
+    "Factory",
+    "Workshop",
+    "Warehouse",
+    "Sawmill",
+    "Power plant",
+    "Silos",
+  ],
   Civic: ["School", "Clinic", "Fire station", "Library", "Museum", "Station"],
   Landmarks: [
     "Lighthouse",
