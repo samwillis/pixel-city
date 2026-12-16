@@ -30,7 +30,10 @@ export function sprite(
   }
   // Rasterise on the sprite grid, including the two-pixel isometric steps.
   function line([x, y]: Point, [a, b]: Point, c: string) {
-    const n = Math.max(Math.abs(a - x), Math.abs(b - y));
+    const n = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(a - x), Math.abs(b - y))),
+    );
     for (let i = 0; i <= n; i++)
       dot(
         Math.floor(x + ((a - x) * i) / n),
@@ -46,17 +49,34 @@ export function sprite(
         if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y))
           ends.push(Math.floor(x1 + ((x2 - x1) * (y - y1)) / (y2 - y1)));
       });
-      if (ends.length)
-        dot(Math.min(...ends), y, c, Math.max(...ends) - Math.min(...ends) + 1);
+      ends.sort((a, b) => a - b);
+      for (let i = 1; i < ends.length; i += 2)
+        dot(ends[i - 1], y, c, ends[i] - ends[i - 1] + 1);
     }
     p.forEach((v, i) => line(v, p[(i + 1) % p.length], edge));
   }
-  function stamp(x: number, y: number, rows: string[], palette: string[]) {
-    rows.forEach((r, j) =>
-      [...r].forEach((s, i) => {
-        if (s !== ".") dot(x + i, y + j, palette[+s]);
+  // Vertical pixels stay vertical. Each column follows the surface under it.
+  function stamp(
+    x: number,
+    y: number,
+    rows: string[],
+    palette: string[],
+    rise: (i: number) => number = () => 0,
+  ) {
+    rows.forEach((row, j) =>
+      [...row].forEach((v, i) => {
+        if (v !== ".") dot(x + i, y + j + rise(i), palette[+v]);
       }),
     );
+  }
+  function facade(
+    x: number,
+    y: number,
+    rows: string[],
+    palette: string[],
+    side: 1 | -1 = 1,
+  ) {
+    stamp(x, y, rows, palette, (i) => Math.floor((side * i) / 2));
   }
   function bush(x: number, y: number) {
     stamp(
@@ -326,10 +346,15 @@ export function sprite(
       wall(34, 55, 22, 3, -1, wine);
       wall(38, 31, 4, 9, 1, wine);
       wall(42, 33, 4, 9, -1, shade);
-      dot(37, 21, ink, 10, 3);
-      dot(38, 22, butter, 8);
-      dot(20, 41, ink, 4, 4);
-      dot(21, 42, sky, 2, 2);
+      wall(37, 22, 5, 2, 1, butter);
+      wall(42, 24.5, 5, 2, -1, wine);
+      poly(shade, [
+        [37, 20],
+        [42, 17.5],
+        [47, 20],
+        [42, 22.5],
+      ]);
+      facade(20, 40, ["0000", "0110", "0110", "0000"], [ink, sky]);
       bush(8, 55);
       bush(15, 59);
       dot(40, 23, coral, 2);
@@ -370,9 +395,9 @@ export function sprite(
         wall(x - 4, y + 8, 4, 3, 1, i % 2 ? butter : pine);
       }
       line([6, 47], [30, 59], ink);
-      stamp(
+      facade(
         24,
-        27,
+        25,
         [
           "..0...0........",
           "...0...0.......",
@@ -465,16 +490,15 @@ export function sprite(
           [x + r, y - r / 2],
           [x, y],
         ]);
-        poly(shade, [
+        const shadow = c === blue ? "#405287" : c === pine ? "#194560" : wine;
+        poly(shadow, [
           [x, y],
           [x, y - r - h],
           [x + r, y - r / 2],
         ]);
         line([x - r + 2, y - r / 2], [x, y - r - h + 2], butter);
-        for (let j = 4; j < r - 1; j += 4) {
-          const end = y - r - h + Math.floor((j * (r / 2 + h)) / r);
-          line([x + j, end + 2], [x + j, y - Math.ceil(j / 2) - 1], wine);
-        }
+        line([x + 1, y - r - h + 2], [x + r - 2, y - r / 2], c);
+        band(x, y - 1, r - 2, c === pine ? leaf : butter, shade);
       }
       function door(x = 23, y = 64) {
         wall(x, y, 6, 9, 1, shade);
@@ -506,10 +530,10 @@ export function sprite(
           dot(x + 2, t - 3, "#16475b", 2);
         }
       }
-      function clock(x: number, y: number) {
-        stamp(
+      function clock(x: number, y: number, slope: 1 | -1 = 1) {
+        facade(
           x - 4,
-          y - 4,
+          y - 4 - slope * 2,
           [
             "..00000..",
             ".0111110.",
@@ -522,6 +546,7 @@ export function sprite(
             "..00000..",
           ],
           [ink, ivory],
+          slope,
         );
       }
       function field() {
@@ -545,13 +570,12 @@ export function sprite(
         dot(17, 49, ink, 1, 10);
         line([12, 55], [22, 60], butter);
         door(24, 65);
-        dot(25, 58, glass, 4, 4);
-        dot(26, 59, sky, 2);
+        facade(25, 57, ["0000", "0110", "0000", "0000"], [glass, sky]);
         pane(35, 62, -1);
         pane(44, 58, -1);
         block(32, 53, 24, 3, c, dark, c);
-        roof(38, 19, ivory);
-        roof(38, 16, "#dbb295");
+        roof(38, 19, "#dbb295");
+        band(32, 49, 22, ivory, tan);
         if (kind === "Diner" || kind === "Bookshop") {
           wall(8, 45, 24, 4, 1, c);
           line([9, 43], [31, 54], ivory);
@@ -574,21 +598,35 @@ export function sprite(
           }
           line([5, 47], [29, 59], ink);
         }
-        banner(44, 27);
+        if (kind !== "Bookshop") banner(45, 23);
       }
 
       // Small repeating details stay aligned to the two-to-one facade grid.
-      function slit(x: number, y: number, h = 6) {
-        dot(x - 1, y + 1, ink, 4, h);
-        dot(x, y, ink, 2);
-        dot(x, y + 2, glass, 2, h - 2);
-        dot(x, y + 2, sky, 1, 2);
-        dot(x - 1, y + h + 1, butter, 4);
+      function slit(
+        x: number,
+        y: number,
+        h = 6,
+        side: 1 | -1 = x < 32 ? 1 : -1,
+      ) {
+        facade(
+          x - 1,
+          y - side,
+          [
+            ".00.",
+            "0110",
+            "0210",
+            ...Array<string>(h - 3).fill("0110"),
+            "0000",
+            "3333",
+          ],
+          [ink, glass, sky, butter],
+          side,
+        );
       }
       function arch(x: number, y: number) {
-        stamp(
+        facade(
           x - 5,
-          y - 12,
+          y - 14,
           [
             "...00000...",
             "..0111110..",
@@ -678,8 +716,12 @@ export function sprite(
             line([19, 37], [25, 45], ivory);
             line([19, 42], [25, 40], ivory);
           } else {
-            dot(20, 37, ink, 4, 6);
-            dot(21, 38, sky, 2, 4);
+            facade(
+              20,
+              36,
+              ["0000", "0110", "0110", "0110", "0000"],
+              [ink, sky],
+            );
           }
           if (barn) {
             wall(16, 60, 12, 12, 1, wine);
@@ -697,8 +739,9 @@ export function sprite(
             pane(14, 55, 1);
             door();
             pane(38, 60, -1);
-            fir(50, 60);
-            block(40, 35, 4, 14, tan, wine, ink);
+            bush(46, 55);
+            bush(41, 59);
+            block(40, 32, 4, 11, tan, wine, ink);
             block(40, 22, 5, 2, ivory, shade, ink);
             dot(38, 25, wine, 2);
             for (const x of [12, 16, 20]) {
@@ -707,57 +750,50 @@ export function sprite(
             }
             line([11, 61], [22, 65], shade);
           }
-          banner(10, 45);
+          banner(8, 44);
           break;
         }
         case "Townhouse":
           block(32, 69, 20, 30, "#e58472", wine, ivory);
           floor(50);
-          floor(61);
+          pane(14, 55, 1);
+          pane(35, 62, -1);
+          pane(44, 57, -1);
           block(32, 39, 22, 3, ivory, tan, shade);
           roof(25, 15, "#8a5262");
           block(43, 30, 4, 6, coral, wine, ink);
           block(27, 29, 7, 3, ivory, shade, glass);
           band(32, 41, 19, butter, shade);
-          for (const [x, y] of [
-            [14, 44],
-            [26, 41],
-            [33, 44],
-            [44, 52],
-            [20, 54],
-            [45, 45],
-          ])
-            dot(x, y, tan, 3);
-          wall(14, 53, 16, 2, 1, ivory);
-          for (const x of [15, 19, 23, 27])
-            dot(x, 49 + (x - 15) / 2, ink, 1, 4);
-          line([14, 48], [30, 56], ink);
+          wall(14, 50, 16, 2, 1, ivory);
+          for (const x of [14, 18, 22, 26, 30])
+            dot(x, 46 + (x - 14) / 2, ink, 1, 4);
+          line([14, 46], [30, 54], ink);
           bush(37, 61);
           door();
           bush(12, 55);
-          banner(20, 14);
+          banner(38, 9);
           break;
         case "Villa":
           block(32, 65, 22, 12, ivory, "#dfac97", butter);
           block(32, 53, 16, 12, ivory, tan, coral);
           cap(32, 42, 18, 1, coral);
-          wall(19, 43, 10, 6, 1, glass);
-          wall(35, 48, 10, 6, -1, glass);
-          wall(12, 53, 16, 8, 1, sky);
+          pane(19, 43, 1);
+          pane(36, 46, -1);
+          wall(12, 53, 10, 8, 1, glass);
+          wall(35, 61, 14, 8, -1, glass);
+          for (const x of [14, 18, 37, 41, 45]) {
+            const y = x < 30 ? 47 + (x - 14) / 2 : 53 - (x - 37) / 2;
+            dot(x, y, sky, 2, 5);
+            dot(x + 2, y - 1, ink, 1, 7);
+          }
           door(24, 60);
-          pane(36, 60, -1);
           poly(water, [
             [29, 67],
             [43, 60],
             [49, 63],
             [35, 70],
           ]);
-          for (let i = 0; i < 3; i++) {
-            dot(14 + i * 4, 48 + i * 2, ink, 1, 8);
-            dot(21 + i * 3, 39 + i * 2, ink, 1, 5);
-            dot(36 + i * 3, 42 - i, ink, 1, 4);
-          }
-          wall(16, 48, 16, 3, 1, ivory);
+          band(32, 54, 22, ivory, tan);
           line([34, 67], [42, 63], ivory);
           dot(52, 40, shade, 2, 17);
           stamp(
@@ -782,24 +818,20 @@ export function sprite(
           break;
         case "Bakery":
           shop(orange, wine);
-          block(37, 37, 5, 12, tan, wine, ivory);
-          block(37, 25, 6, 2, ivory, shade, ink);
-          dot(35, 27, wine, 3);
-          wall(46, 61, 6, 6, -1, tan);
-          line([47, 57], [50, 56], butter);
-          dot(28, 36, shade, 2, 6);
-          line([21, 42], [35, 35], shade);
-          stamp(
-            21,
-            29,
+          block(40, 37, 4, 10, tan, wine, ivory);
+          block(40, 27, 5, 2, ivory, shade, ink);
+          block(27, 42, 6, 2, tan, shade, butter);
+          for (const x of [24, 31]) dot(x, 31 + (x - 24) / 2, ink, 1, 6);
+          facade(
+            20,
+            27,
             [
-              ".....00000000...",
-              "...00112112110..",
-              "..011112112110..",
-              ".011211111110...",
-              "011121111100....",
-              "0111111100......",
-              ".0000000........",
+              "...0000000000...",
+              ".00112112112100.",
+              "0111121121121110",
+              "0111111111111110",
+              "0222222222222220",
+              ".00000000000000.",
             ],
             [ink, butter, tan],
           );
@@ -808,10 +840,10 @@ export function sprite(
         case "Grocer":
           shop(leaf, pine);
           block(30, 42, 10, 3, leaf, pine, grass);
-          dot(28, 34, ink, 3, 6);
-          stamp(
+          dot(28, 30, ink, 3, 6);
+          facade(
             24,
-            25,
+            23,
             [
               "....0.22..",
               "....022...",
@@ -837,22 +869,26 @@ export function sprite(
           break;
         case "Florist":
           shop(pink, wine);
-          poly(sky, [
-            [13, 38],
-            [23, 28],
-            [42, 28],
-            [50, 38],
-            [32, 47],
+          // Small greenhouse with a ridge parallel to the side wall.
+          poly("#92d7dc", [
+            [16, 38],
+            [24, 26],
+            [32, 46],
           ]);
-          poly(blue, [
-            [23, 28],
-            [42, 28],
-            [50, 38],
-            [32, 47],
+          poly("#5098bc", [
+            [24, 26],
+            [40, 18],
+            [48, 38],
+            [32, 46],
           ]);
-          for (let i = 0; i < 4; i++)
-            line([24 + 6 * i, 28], [32 + 6 * i, 46 - 3 * i], ivory);
-          line([23, 28], [30, 46], ink);
+          for (let i = 0; i <= 3; i++) {
+            const x = 24 + i * 5,
+              y = 26 - i * 2.5;
+            line([x, y], [x + 8, y + 19], ivory);
+          }
+          line([28, 36], [44, 28], ivory);
+          line([24, 26], [40, 18], ink);
+          line([16, 38], [24, 26], ivory);
           for (const x of [12, 39, 47])
             block(
               x,
@@ -865,7 +901,7 @@ export function sprite(
             );
           bush(34, 62);
           for (const [x, y] of [
-            [21, 35],
+            [23, 35],
             [12, 59],
             [39, 61],
             [47, 58],
@@ -891,12 +927,11 @@ export function sprite(
           shop(lilac, shade);
           block(32, 49, 16, 12, "#bba2e5", shade, lilac);
           cap(32, 38, 18, 1, blue);
-          pane(19, 41, 1);
           pane(36, 44, -1);
-          // An open book over the door, with a gold bookmark.
-          stamp(
-            15,
-            34,
+          banner(34, 7);
+          facade(
+            18,
+            31,
             [
               "00000...00000",
               "0111100011110",
@@ -924,9 +959,11 @@ export function sprite(
           break;
         case "Diner":
           shop(coral, wine);
-          stamp(
+          for (const x of [24, 36]) dot(x, 28 + (x - 24) / 2, ink, 2, 8);
+          line([21, 34], [39, 43], shade);
+          facade(
             19,
-            23,
+            16,
             [
               ".......00000000.......",
               ".....001111111100.....",
@@ -952,42 +989,51 @@ export function sprite(
           break;
         case "Clinic":
           block(32, 69, 20, 27, ivory, "#91b1cf", ivory);
-          floor(59);
-          wall(14, 47, 16, 7, 1, blue);
-          wall(34, 54, 16, 7, -1, blue);
-          block(32, 42, 22, 3, ivory, glass, ivory);
+          pane(14, 55, 1);
+          pane(35, 62, -1);
+          pane(44, 57, -1);
+          floor(51);
+          block(32, 42, 22, 3, ivory, "#6283b1", ivory);
           door();
-          for (let i = 0; i < 4; i++) {
-            dot(15 + i * 4, 42 + i * 2, sky, 2, 4);
-            dot(35 + i * 4, 48 - i * 2, sky, 2, 4);
-          }
-          wall(20, 56, 11, 2, 1, coral);
+          wall(21, 55, 10, 2, 1, coral);
           bush(12, 55);
           bush(38, 60);
-          dot(29, 21, coral, 6, 14);
-          dot(24, 26, coral, 16, 5);
+          block(32, 34, 11, 14, ivory, "#91b1cf", ivory);
+          facade(
+            22,
+            17,
+            [
+              "...111...",
+              "...111...",
+              "...111...",
+              "111111111",
+              "111111111",
+              "111111111",
+              "...111...",
+              "...111...",
+              "...111...",
+            ],
+            [ivory, coral],
+          );
+          pane(34, 30, -1);
           banner(45, 16);
           break;
         case "School":
           block(32, 69, 22, 22, butter, tan, ivory);
-          floor(58);
-          cap(32, 48, 24, 0, blue);
-          door();
-          block(22, 43, 8, 12, ivory, tan, blue);
-          clock(20, 33);
+          pane(14, 54, 1);
+          pane(35, 61, -1);
+          pane(45, 56, -1);
           band(32, 50, 21, ivory, wine);
-          for (const [x, y] of [
-            [14, 43],
-            [24, 48],
-            [36, 49],
-            [45, 44],
-          ])
-            dot(x, y, glass, 4, 3);
-          arch(26, 65);
+          cap(32, 48, 24, 0, blue);
+          block(32, 35, 10, 13, butter, tan, ivory);
+          cap(32, 22, 12, 2, blue);
+          clock(27, 26);
+          slit(36, 23);
+          arch(25, 65);
           lamp(10, 47);
           bush(36, 62);
           bush(45, 57);
-          banner(41, 20);
+          banner(32, 0);
           break;
         case "Fire station":
           block(32, 69, 22, 18, coral, wine, ivory);
@@ -1001,9 +1047,10 @@ export function sprite(
               );
           }
           band(32, 53, 21, butter, coral);
-          for (const x of [15, 25]) dot(x, 51 + (x - 15) / 2, sky, 4, 2);
+          for (const x of [15, 25])
+            facade(x, 50 + (x - 15) / 2, ["0000", "0000"], [sky]);
           block(41, 45, 10, 20, coral, wine, ivory);
-          slit(45, 22);
+          slit(45, 27);
           band(41, 27, 9, butter, shade);
           for (let i = 0; i < 5; i++)
             line([17 + i * 2, 42 - i], [24 + i * 2, 46 - i], tan);
@@ -1015,25 +1062,28 @@ export function sprite(
           banner(12, 26);
           break;
         case "Station":
-          block(32, 66, 24, 14, ivory, glass, blue);
-          roof(38, 22, sky);
+          block(32, 66, 24, 14, ivory, "#527498", blue);
+
           for (const x of [12, 22]) wall(x, 55 + (x - 12) / 2, 8, 10, 1, glass);
-          block(32, 52, 26, 3, blue, glass, sky);
+          block(32, 52, 26, 3, blue, "#34577f", "#a4d4e2");
           for (let i = 0; i < 5; i++) {
             const x = 13 + i * 4,
               y = 39 + i * 2;
-            line([x, y], [x + 21, y - 11], glass);
+            line([x, y], [x + 21, y - 11], blue);
             line([x, y - 1], [x + 20, y - 11], ivory);
           }
           band(32, 49, 24, ivory, blue);
           for (const x of [13, 23]) {
             const y = 52 + (x - 13) / 2;
             wall(x, y, 6, 6, 1, coral);
-            dot(x + 1, y - 4, sky, 4, 3);
+            facade(x + 1, y - 5, ["1111", "1111", "1111"], [ink, sky]);
             dot(x + 1, y, butter);
             dot(x + 5, y + 2, butter);
           }
-          clock(24, 38);
+          block(25, 44, 11, 13, ivory, tan, blue);
+          cap(25, 31, 13, 2, blue);
+          clock(19, 34);
+          pane(27, 40, -1);
           lamp(49, 47);
           pane(36, 59, -1);
           pane(45, 55, -1);
@@ -1044,7 +1094,7 @@ export function sprite(
         case "Library": {
           block(32, 69, 20, 24, "#bd6254", wine, ivory);
           pitched(45, wine, shade, tan);
-          clock(22, 32);
+          clock(22, 33);
           for (const x of [14, 36, 44]) {
             const y = x === 14 ? 55 : x === 36 ? 62 : 58;
             pane(x, y, x === 14 ? 1 : -1);
@@ -1053,9 +1103,9 @@ export function sprite(
           band(32, 66, 20, butter, tan);
           arch(26, 65);
           wall(24, 51, 6, 4, 1, butter);
-          dot(25, 49, tan, 4);
+          line([25, 49], [29, 51], tan);
           wall(13, 58, 6, 4, 1, pine);
-          dot(14, 54, leaf, 5, 2);
+          facade(14, 54, ["00000", "00000"], [leaf]);
           lamp(42, 52);
           banner(9, 45);
 
@@ -1065,12 +1115,14 @@ export function sprite(
         case "Museum": {
           block(32, 69, 22, 20, shade, "#6c647d", ivory);
           for (const y of [66, 68, 70]) band(32, y, 24, ivory, tan);
-          for (let i = 0; i < 4; i++) {
+          for (const i of [0, 3]) {
             wall(11 + i * 6, 55 + i * 3, 3, 15, 1, ivory);
             wall(34 + i * 6, 65 - i * 3, 3, 15, -1, butter);
             dot(10 + i * 6, 40 + i * 3, ivory, 5, 2);
             dot(33 + i * 6, 50 - i * 3, tan, 5, 2);
           }
+          for (const x of [40, 46])
+            wall(x, 65 - (x - 34) / 2, 3, 15, -1, butter);
           arch(21, 60);
           block(32, 51, 24, 4, ivory, tan, ivory);
           cap(32, 47, 24, 0, blue);
@@ -1080,9 +1132,9 @@ export function sprite(
             [19, 29],
             [33, 49],
           ]);
-          stamp(
+          facade(
             16,
-            35,
+            34,
             [".000.", "01110", "01210", "01110", ".000."],
             [ink, butter, tan],
           );
@@ -1132,12 +1184,13 @@ export function sprite(
         case "Clock tower": {
           block(32, 67, 17, 8, tan, shade, butter);
           block(32, 61, 12, 31, "#df995e", "#9a5259", ivory);
-          for (const x of [23, 28, 35, 40]) slit(x, 36, 11);
+          for (const x of [23, 28, 35, 40])
+            slit(x, 38 - Math.floor(Math.abs(x - 32) / 2), 11);
           for (const y of [53, 55, 35]) band(32, y, 12, butter, tan);
           block(32, 34, 15, 4, ivory, tan, butter);
           block(32, 30, 13, 14, tan, shade, ivory);
           clock(25, 19);
-          clock(39, 19);
+          clock(39, 19, -1);
           cap(32, 16, 14, 0, pine);
           band(32, 15, 12, grass, leaf);
           dot(31, 0, ink, 3, 3);
@@ -1150,162 +1203,233 @@ export function sprite(
         }
 
         case "Castle": {
-          const stone = "#e0d9c8",
-            shadow = "#948ca5",
-            tile = "#3550a0";
-          // Central keep and tall, ridged blue roof behind the courtyard.
-          block(32, 55, 14, 29, stone, shadow, stone);
-          cap(32, 28, 17, 1, blue);
-          for (let i = 0; i < 4; i++)
-            band(32, 15 + i * 4, 4 + i * 4, "#86d4ff", tile);
-          banner(32, 0);
-          band(32, 30, 14, ivory, shade);
-          slit(23, 28);
-          slit(28, 30);
-          slit(38, 27);
-          wall(9, 57, 23, 17, 1, stone);
-          wall(32, 68, 23, 17, -1, shadow);
-          for (let x = 20; x < 45; x += 6) {
-            dot(x, 39, shadow, 2);
-            dot(x + 2, 45, ivory, 2);
-          }
-          band(32, 55, 22, shadow, shade);
-          for (const dir of [-1, 1]) {
-            for (let i = 0; i < 5; i++) {
-              const x = 32 + dir * i * 4,
-                y = 50 - i * 2;
-              block(x, y, 2, 3, stone, shadow, ivory);
-              dot(x - 1, y + 6, dir === 1 ? shade : shadow, 2);
+          const stone = "#fff0cf",
+            grey = "#b5aec1",
+            slate = "#64628b";
+          function tower(x: number, y: number, h: number) {
+            const eave = y - h;
+            // Round masonry, with a projecting stone collar.
+            for (let dx = -8; dx <= 8; dx++) {
+              const arc = Math.floor(Math.sqrt(64 - dx * dx) / 2);
+              const c = dx < -6 ? grey : dx < 0 ? stone : dx < 5 ? grey : slate;
+              dot(x + dx, eave, ink, 1, h + arc + 1);
+              if (Math.abs(dx) < 8) dot(x + dx, eave + 1, c, 1, h + arc - 1);
+              dot(x + dx, eave + arc + 4, ink);
+              dot(x + dx, eave + arc + 3, dx < 0 ? ivory : grey);
+              dot(x + dx, eave + arc + 5, dx < 0 ? grey : slate);
             }
-          }
-          // Two squat gate towers with projecting parapets and merlons.
-          for (const x of [13, 50]) {
-            block(x, 61, 8, 25, stone, shadow, stone);
-            wall(x - 8, 57, 8, 4, 1, shadow);
-            wall(x, 61, 8, 4, -1, shade);
-            for (let i = 0; i < 3; i++) {
-              dot(x - 7 + (i % 2) * 3, 46 + i * 3, shadow, 3);
-              dot(x + 2 + (i % 2) * 2, 47 + i * 3, shade, 2);
+            if (x < 32) slit(x - 3, eave + 11, 6, 1);
+            else slit(x + 3, eave + 11, 6, -1);
+            dot(x - 6, eave + 20, grey, 3);
+            dot(x + 2, eave + 19, slate, 2);
+            for (let dx = -9; dx <= 9; dx++) {
+              const top = eave - 16 + Math.floor(Math.abs(dx) * 1.8);
+              const base = eave + Math.floor(Math.sqrt(81 - dx * dx) * 0.45);
+              dot(x + dx, top, ink, 1, base - top + 1);
+              for (let row = top + 2; row < base; row++) {
+                const t = dx / (row - eave + 17);
+                dot(
+                  x + dx,
+                  row,
+                  t < -0.32
+                    ? "#92e5ff"
+                    : t < 0
+                      ? blue
+                      : t < 0.32
+                        ? "#4357ad"
+                        : "#383666",
+                );
+              }
             }
-            slit(x - 4, 37);
-            slit(x + 4, 37);
-            block(x, 36, 10, 4, stone, shadow, shadow);
-            for (const [dx, dy] of [
-              [0, -9],
-              [-7, -5],
-              [7, -5],
-              [0, -1],
-            ])
-              block(x + dx, 32 + dy, 3, 4, stone, shadow, ivory);
+            dot(x - 1, eave - 17, butter, 3, 2);
           }
-          arch(27, 66);
-          for (const x of [24, 26, 28, 30]) dot(x, 58, ink, 1, 4);
-          dot(23, 59, ink, 8);
-          line([22, 65], [29, 69], tan);
-          wall(35, 60, 6, 9, -1, flag);
-          dot(37, 53, ivory, 2, 4);
-          bush(10, 57);
-          bush(40, 60);
-
+          // Narrow elevated keep with daylight between the three rooflines.
+          block(32, 55, 10, 34, stone, grey, slate);
+          block(32, 25, 11, 4, stone, grey, slate);
+          for (const k of [-10, -5, 0, 5, 10]) {
+            block(32 + k, 21 - Math.abs(k) / 2, 2, 4, stone, grey, ivory);
+          }
+          banner(32, 1);
+          slit(27, 26, 7);
+          slit(37, 26, 7);
+          band(32, 38, 9, grey, slate);
+          wall(11, 55, 21, 16, 1, grey);
+          wall(32, 65.5, 21, 16, -1, slate);
+          tower(11, 55, 23);
+          tower(53, 55, 23);
+          block(32, 69, 15, 18, stone, grey, slate);
+          block(32, 53, 16, 4, stone, grey, slate);
+          for (const d of [-1, 1]) {
+            for (const k of [0, 7, 14])
+              block(32 + d * k, 49 - k / 2, 3, 4, stone, grey, ivory);
+          }
+          arch(24, 65);
+          wall(36, 61, 7, 10, -1, flag);
+          line([39, 51], [39, 58], ivory);
+          line([37, 55], [41, 53], ivory);
+          dot(29, 55, grey, 2);
+          dot(33, 62, slate, 3);
+          bush(9, 55);
+          bush(44, 56);
           break;
         }
-
         case "Observatory": {
-          // Octagonal stone drum, inset entrance and curved revolving dome.
-          const cobalt = "#37519a",
-            steel = "#8298c9",
+          const steel = "#8298c9",
+            navy = "#384483",
             silver = "#d7e5f7";
-          block(32, 68, 21, 17, steel, cobalt, ivory);
-          band(32, 66, 20, silver, steel);
-          pane(13, 55, 1);
-          pane(36, 61, -1);
-          pane(45, 56, -1);
-          arch(25, 65);
-          block(32, 52, 23, 4, silver, steel, ivory);
-          for (let y = -19; y <= 8; y++) {
-            const r = Math.floor(
-              19 * Math.sqrt(1 - (y < 0 ? (y * y) / 361 : (y * y) / 64)),
+          // Each vertical strip follows the same elliptical rim.
+          const rimHeight = (dx: number) =>
+            Math.round(11 * Math.sqrt(1 - (dx / 21) ** 2));
+          for (let dx = -21; dx <= 21; dx++) {
+            const base = 56 + rimHeight(dx);
+            dot(32 + dx, 37, ink, 1, base - 36);
+            if (Math.abs(dx) === 21) continue;
+            dot(
+              32 + dx,
+              38,
+              dx < -15 ? steel : dx < -2 ? silver : dx < 9 ? steel : navy,
+              1,
+              base - 38,
             );
-            for (let x = -r; x <= r; x++) {
-              const v = x / Math.max(r, 1);
-              let c =
-                v < -0.8
-                  ? steel
-                  : v < -0.45
-                    ? silver
-                    : v < 0.05
-                      ? ivory
-                      : v < 0.48
-                        ? silver
-                        : v < 0.82
+            dot(32 + dx, base - 3, ink, 1, 3);
+            dot(32 + dx, base - 2, dx < 0 ? steel : navy, 1, 2);
+          }
+
+          for (const x of [15, 32, 40, 48])
+            stamp(
+              x - 2,
+              42,
+              [
+                ".000.",
+                "01110",
+                "02110",
+                "02110",
+                "01110",
+                "01110",
+                "00000",
+                "33333",
+              ],
+              [ink, glass, sky, butter],
+              (i) => rimHeight(x - 34 + i),
+            );
+          // Entrance follows the tangent of the left side of the drum.
+          facade(
+            18,
+            51,
+            [
+              "...00000...",
+              "..0111110..",
+              ".011222110.",
+              "01123332110",
+              "01233333210",
+              "01222222210",
+              "01244444210",
+              "01244244210",
+              "01244244210",
+              "01244244210",
+              "01245244210",
+              "01244244210",
+              "01244244210",
+              "00000000000",
+            ],
+            [ink, ivory, navy, sky, shade, butter],
+          );
+          line([18, 64], [28, 69], ink);
+          line([18, 65], [28, 70], steel);
+          // Shaded hemisphere and the rotating track.
+          for (let dx = -23; dx <= 23; dx++) {
+            const x = 32 + dx;
+            const rim = 40 + Math.round(7 * Math.sqrt(1 - (dx / 23) ** 2));
+            dot(x, rim - 1, ink, 1, 5);
+            if (Math.abs(dx) === 22) dot(x, 39, ink, 1, 4);
+            if (Math.abs(dx) < 23) dot(x, rim, dx < 0 ? silver : steel, 1, 3);
+            if (Math.abs(dx) > 21) continue;
+            const top = 37 - Math.round(Math.sqrt(441 - dx * dx));
+            dot(x, top, ink, 1, rim - top + 1);
+            for (let y = top + 1; y < rim - 1; y++) {
+              // Quantize a spherical normal against one upper-left light.
+              const nx = dx / 21,
+                ny = (y - 37) / 21;
+              const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+              const light = -0.46 * nx - 0.63 * ny + 0.62 * nz;
+              const c =
+                light > 0.96
+                  ? "#ffffff"
+                  : light > 0.78
+                    ? ivory
+                    : light > 0.54
+                      ? silver
+                      : light > 0.25
+                        ? "#a6bde3"
+                        : light > 0
                           ? steel
-                          : cobalt;
-              if (y > 3) c = v < 0 ? steel : cobalt;
-              if (v > 0.08 && v < 0.48) c = ink;
-              if (Math.abs(x) === r || y === 8) c = ink;
-              dot(31 + x, 37 + y, c);
+                          : navy;
+              if ((ny < 0 && nx * nx + ny * ny > 0.94) || Math.abs(dx) === 21)
+                continue;
+              dot(x, y, c);
+              // The aperture follows a meridian over the top and down the front.
+              const seam = Math.round(32 + 6 * nz);
+              if (x >= seam && x <= seam + Math.round(9 * nz))
+                dot(x, y, x === seam ? steel : ink);
             }
           }
-          // Slit and brass telescope with a dark inset lens.
-          poly(ink, [
-            [33, 22],
-            [40, 21],
-            [44, 38],
-            [35, 40],
-          ]);
-          poly(tan, [
-            [32, 28],
-            [48, 12],
-            [57, 21],
-            [41, 37],
-            [34, 36],
-          ]);
-          poly(
-            butter,
+          // Close the steep part of the silhouette between adjacent columns.
+          for (let dy = -20; dy <= 0; dy++) {
+            const half = Math.round(Math.sqrt(441 - dy * dy));
+            for (const sign of [-1, 1]) dot(32 + sign * half, 37 + dy, ink);
+          }
+          // Recessed bearing and a narrow, stepped brass telescope barrel.
+          stamp(
+            36,
+            28,
             [
-              [33, 28],
-              [48, 13],
-              [51, 16],
-              [36, 31],
+              "..00000..",
+              ".0111110.",
+              "011222110",
+              "012222210",
+              "012222210",
+              "012222210",
+              "011222110",
+              ".0111110.",
+              "..00000..",
             ],
-            butter,
+            [ink, steel, navy],
           );
-          line([35, 28], [48, 15], ivory);
-          for (const k of [0, 7, 14]) {
-            line([32 + k, 27 - k], [42 + k, 37 - k], ink);
-            line([33 + k, 26 - k], [43 + k, 36 - k], shade);
+          poly(tan, [
+            [36, 28],
+            [52, 12],
+            [58, 18],
+            [42, 34],
+          ]);
+          line([37, 28], [52, 13], ivory);
+          line([38, 28], [52, 14], butter);
+          line([39, 28], [52, 15], butter);
+          line([38, 29], [53, 14], butter);
+          for (const k of [0, 8]) {
+            line([36 + k, 28 - k], [42 + k, 34 - k], ink);
+            line([37 + k, 27 - k], [43 + k, 33 - k], shade);
           }
           stamp(
-            45,
+            49,
             10,
             [
-              "..00000.....",
-              ".01111100...",
-              "0122222110..",
-              "01234422110.",
-              "012344322110",
-              "012232222210",
-              ".01222222210",
-              "..0112222210",
-              "...01111110.",
-              ".....00000..",
+              ".00000.....",
+              "0122220....",
+              "01233220...",
+              "012433220..",
+              "0123335220.",
+              ".022355520.",
+              "..02255520.",
+              "...0222220.",
+              "....00000..",
             ],
-            [ink, butter, cobalt, blue, "#bdf7ff"],
+            [ink, butter, navy, blue, ivory, ink],
           );
-          line([32, 20], [31, 43], steel);
-          line([36, 40], [45, 40], steel);
-          dot(42, 39, steel, 4);
-          line([32, 18], [37, 19], ink);
-          line([23, 22], [27, 20], ink);
-          dot(23, 24, ivory, 2, 3);
-          dot(22, 25, ivory, 4);
-          bush(12, 56);
-          bush(38, 62);
-          banner(8, 40);
-
+          bush(10, 55);
+          bush(40, 60);
+          banner(7, 43);
           break;
         }
-
         case "Pagoda":
           for (let i = 0; i < 3; i++) {
             const r = 18 - i * 4,
@@ -1336,46 +1460,55 @@ export function sprite(
           }
           banner(32, 0);
           break;
-        case "Windmill":
-          block(32, 67, 14, 28, ivory, tan, coral);
-          cap(32, 40, 16, 6, coral);
-          door();
+        case "Windmill": {
+          block(32, 67, 16, 6, tan, shade, butter);
+          block(32, 62, 14, 25, ivory, "#db9964", tan);
+          band(32, 52, 14, tan, wine);
+          cap(32, 38, 17, 7, coral);
+          door(23, 62);
+          pane(35, 59, -1);
+          slit(39, 37);
+          bush(40, 57);
+          banner(49, 43);
+          // Paint all four wooden spars over the tower, then their canvas.
           for (const [a, b] of [
             [1, 2],
             [2, -1],
             [-1, -2],
             [-2, 1],
           ]) {
-            const blade = (r: number, t: number): Point => [
-              24 + a * r - b * t,
-              37 + b * r + a * t,
-            ];
-            line(blade(0, 0), blade(9, 0), ink);
-            poly(ivory, [blade(3, 0), blade(9, 0), blade(9, 2), blade(3, 2)]);
+            const at = (r: number, t: number): Point => {
+              const horizontal = a * r - b * t,
+                vertical = b * r + a * t;
+              const u = Math.round(0.78 * horizontal + 0.28 * vertical);
+              return [
+                24 + u,
+                33 +
+                  Math.floor(u / 2) +
+                  Math.round(0.84 * vertical - 0.3 * horizontal),
+              ];
+            };
+            poly(ivory, [at(3, 0), at(10, 0), at(10, 2), at(3, 2)]);
+            for (const i of [5, 7, 9]) line(at(i, 0), at(i, 1.5), tan);
+            line(at(0, 0), at(10, 0), ink);
+            line(at(0, -0.5), at(10, -0.5), shade);
           }
-          pane(35, 60, -1);
-          for (const [a, b] of [
-            [1, 2],
-            [2, -1],
-            [-1, -2],
-            [-2, 1],
-          ]) {
-            for (let i = 4; i <= 8; i += 2)
-              line(
-                [24 + a * i, 37 + b * i],
-                [24 + a * i - b * 2, 37 + b * i + a * 2],
-                tan,
-              );
-          }
-          slit(36, 35, 6);
-          band(32, 58, 13, shade, wine);
-          dot(36, 46, tan, 3);
-          dot(39, 44, tan, 2);
-          dot(38, 48, tan, 3);
-          banner(46, 40);
-          dot(22, 35, wine, 5, 5);
-          bush(37, 59);
+          stamp(
+            21,
+            30,
+            [
+              "..000..",
+              ".01110.",
+              "0111110",
+              "0112110",
+              "0111110",
+              ".01110.",
+              "..000..",
+            ],
+            [ink, wine, butter],
+          );
           break;
+        }
         case "Pines":
           fir(31, 52);
           fir(43, 59);
@@ -1576,18 +1709,34 @@ export function sprite(
             dot(19 + i * 5, 46 + i * 2, ivory, 1, 3);
           }
           wall(34, 59, 8, 9, -1, ivory);
-          dot(36, 51, coral, 4, 2);
-          dot(36, 55, glass, 3);
+          facade(
+            36,
+            51,
+            ["1111", "1111", "....", "0000", "000."],
+            [glass, coral],
+            -1,
+          );
           block(23, 63, 8, 4, tan, shade, butter);
           wall(17, 56, 12, 4, 1, tan);
           bush(9, 55);
           dot(46, 41, ink, 2, 20);
-          dot(42, 37, ink, 10, 10);
-          dot(43, 38, blue, 8, 8);
-          dot(44, 39, ivory, 6, 5);
-          dot(45, 40, glass, 4, 2);
-          dot(45, 44, ink);
-          dot(48, 44, ink);
+          facade(
+            42,
+            39,
+            [
+              "0000000000",
+              "0111111110",
+              "0122222210",
+              "0123333210",
+              "0123333210",
+              "0122222210",
+              "0101111010",
+              "0111111110",
+              "0000000000",
+            ],
+            [ink, blue, ivory, glass],
+            -1,
+          );
           break;
         case "Market":
           block(32, 67, 18, 6, tan, shade, butter);
@@ -1620,16 +1769,15 @@ export function sprite(
         case "Playground":
           roof(58, 25, butter);
           for (const x of [16, 36]) {
-            line([x, 58], [x + 5, 38], ink);
-            line([x + 10, 58], [x + 5, 38], ink);
+            const y = 32 + (x - 16) / 2;
+            for (const dir of [-1, 1]) {
+              line([x, y], [x + dir * 6, y + 19 - dir * 3], ink);
+              line([x + 1, y], [x + dir * 6 + 1, y + 19 - dir * 3], blue);
+            }
           }
-          dot(20, 36, ink, 24, 5);
-          dot(21, 37, coral, 22, 3);
-          for (const x of [16, 36]) {
-            line([x - 1, 58], [x + 4, 39], blue);
-            line([x + 9, 58], [x + 5, 39], blue);
-          }
-          line([25, 59], [36, 59], tan);
+          wall(14, 33, 24, 3, 1, coral);
+          for (const x of [21, 29]) dot(x, 36 + (x - 21) / 2, ink, 1, 15);
+          wall(20, 51, 10, 2, 1, blue);
           // Slide and ladder
           poly(coral, [
             [32, 65],
@@ -1644,9 +1792,6 @@ export function sprite(
           dot(51, 50, blue, 2, 12);
           dot(45, 47, blue, 2, 13);
           bush(10, 56);
-          dot(28, 40, shade, 1, 13);
-          dot(35, 40, shade, 1, 13);
-          dot(27, 52, blue, 10, 3);
           bush(37, 60);
           break;
         default: {

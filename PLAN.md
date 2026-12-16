@@ -16,6 +16,8 @@ A multiplayer isometric city you can share with a link. Eight friends turn a gra
 
 Use an original, small pixel-art tileset. Start with a 64 × 32 diamond footprint, integer zoom, crisp edges and a consistent light source. Give the town a recognisable skyline with a few tall buildings, warm roofs and clusters of trees. Render back to front, with cursors and names above the scene. Test picking behind tall buildings early.
 
+Draw doors, signs, window sills and clocks in the plane of their wall. Keep verticals upright and step horizontal edges one pixel per two pixels across, reversing the slope on the opposite face. Wrap details around round walls using the same ellipse as the base. Shade domes with a curved highlight and a shadow around the lower edge. Check tower silhouettes at 64 × 80 in both day and night lighting before adding ornament.
+
 Design the recording view at 1080 × 1350. Give the city the upper 60%, with a compact tool strip and invite button. Below it, keep the SQL fixed above five readable result rows and a timing strip. On desktop, allow a side panel. On mobile, use a collapsible bottom sheet.
 
 ## What actually syncs
