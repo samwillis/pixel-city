@@ -44,6 +44,16 @@ The canvas and inspector share this subscription. Each placement supplies the co
 
 Keep the query visible as the city grows. When Sam places a green-flagged shop at (8, 12), briefly highlight the corresponding row and show a green swatch beside Sam’s name. Let viewers pin a row by selecting its tile. Keep `edit_id` in the SQL for timing and hide its values from the compact table.
 
+The inspector has two bottom tabs. **Tiles** shows the query above. **Cursors** shows the live presence query, including the local player. Flash the coordinates that change and measure cursor movement separately from building placement.
+
+```sql
+SELECT s.x, s.y, p.name, p.color,
+       s.connection, s.seen, s.move_id
+FROM presence s
+JOIN players p ON p.id = s.player_id
+WHERE s.city_id = $1
+```
+
 Subscribe separately to room settings and cursor presence. Map building types to day and night artwork in the client. Changing the lighting redraws the scene without changing tile results. Throttle cursor writes and interpolate movement locally.
 
 ### Room integrity

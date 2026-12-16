@@ -1,0 +1,37 @@
+{
+  "name": "pixel-city",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=.env.local --import tsx server.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "node --env-file=.env.local --import tsx server.ts --production",
+    "db:setup": "node --env-file=.env.local --import tsx db.ts",
+    "test": "node --env-file=.env.local node_modules/@playwright/test/cli.js test"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@neon/realtime": "^0.2.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^1.91.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.15",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

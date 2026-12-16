@@ -1,0 +1,61 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+  Pixel City • Building studies
+</title>
+<style>
+  body {
+    margin: 0;
+    background: #e1f4fa;
+    color: #203650;
+    text-align: center;
+    font-family: "Pixelify Sans";
+  }
+  h1 {
+    font-size: 42px;
+    margin: 30px 0 0;
+  }
+  main {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: auto;
+  }
+  canvas {
+    image-rendering: pixelated;
+    max-width: 100%;
+    margin: auto;
+    display: block;
+  }
+  section {
+    max-image-rendering: pixelated;
+    max-width: 100%;
+    margin: auto;
+  }
+  h2 {
+    font-size: 25px;
+    margin: 6px 0 18px;
+  }
+  @media (max-width: 700px) {
+    section {
+      max-width: 100%;
+    }
+  }
+  aside {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 6px;
+    background: #cdebf5;
+  }
+  aside canvas {
+    width: auto;
+  }
+  strong {
+    position: absolute;
+    left: 3%;
+    font-size: 20px;
+  }
+</style>
+<h1>Pixel City</h1>
+<script type="module" src="/src/preview.ts"></script>
