@@ -47,7 +47,7 @@ Keep the query visible as the city grows. When Sam places a green-flagged shop a
 The inspector has two bottom tabs. **Tiles** shows the query above. **Cursors** shows the live presence query, including the local player. Flash the coordinates that change and measure cursor movement separately from building placement.
 
 ```sql
-SELECT s.x, s.y, p.name, p.color,
+SELECT s.x, s.y, s.tool, p.name, p.color,
        s.connection, s.seen, s.move_id
 FROM presence s
 JOIN players p ON p.id = s.player_id

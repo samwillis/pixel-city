@@ -27,9 +27,9 @@ Open [localhost:5173](http://localhost:5173). For a production build, stop the d
 ## Try it
 
 1. Create a city. Open the invite URL in another browser profile for an independent builder. Tabs in the same profile share identity.
-2. Pick a tool with the toolbar or keys 1–8. Click to build, drag to pan or drag the road tool to connect streets. Use the hand to inspect a building and pin its row. Use the wheel or zoom controls to change scale.
+2. Press **B** or tap the grid icon to browse 36 items in six categories. Keys 1–8 select the original shortcuts. Click to build, drag to pan or drag the road tool to connect streets. Use the hand to inspect a building and pin its row. Use the wheel or zoom controls to change scale.
 3. Change your name or flag colour with the profile button. The **Tiles** subscription joins tiles to players, so your previous buildings update too. Lighting is a shared room setting.
-4. Open **SQL** and switch to **Cursors**. Move across the island to see fractional grid positions, including your own. Cursor writes are sampled every 80 ms at most, with one request in flight. The board interpolates remote movement. Inactive cursors disappear after 25 seconds.
+4. Open **SQL** and switch to **Cursors**. Move across the island to see fractional grid positions and the selected tool for each player. A translucent preview shows other builders’ selections before they commit a tile. Switching to the hand or leaving the board clears the preview. Cursor writes are sampled every 80 ms at most, with one request in flight. The board interpolates remote movement. Inactive cursors disappear after 25 seconds.
 
 Both tabs show the exact SQL sealed by the server. The compact tables omit internal IDs and timestamps. Each sparkline holds the last 30 local timings, measured with a monotonic clock immediately before the HTTP write until a second WebSocket subscriber receives its matching edit or move ID. The number includes network and server time. It excludes pre-write sampling, UI rendering, other people's writes, idle heartbeats and initial snapshots.
 
@@ -37,4 +37,4 @@ Both tabs show the exact SQL sealed by the server. The compact tables omit inter
 
 Run `npm test` with Chrome installed, or `npm run test:hosted` to target the deployed Function. Playwright uses the current server or starts one. Tests create temporary rooms in the configured database and remove them afterwards. Coverage includes eight clients, a full island, attribution, room isolation, touch input, roads, cursor queries and timing.
 
-[Sprite sheet](./buildings.png) · [Design plan](./PLAN.md)
+[Full catalogue](./catalogue.png) · [Landmark revisions](./landmarks.png) · [Original sprite studies](./buildings.png) · [Design plan](./PLAN.md)
