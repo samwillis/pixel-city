@@ -1,10 +1,10 @@
 # Pixel City
 
-[Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Juniper Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/7502cd20-bfea-48a9-9f43-33806ec47adf) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
+[Open Pixel City](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/) · [Explore Maple Harbour](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/02f5d1d5-0617-44ff-ab12-aa966e2546a4) · [Explore Juniper Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/7502cd20-bfea-48a9-9f43-33806ec47adf) · [Explore Coral Bay](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/622e8875-dad7-4e91-8da9-adaa35912f91)
 
 Build a 36 × 36 pixel city with friends. Open the SQL inspector to see [Neon Realtime](https://neon.com/docs/realtime/overview) sync buildings, cursors and player profiles across browsers.
 
-![Juniper Bay with the Neon Realtime SQL inspector open](docs/screenshots/juniper-bay.png)
+[![Maple Harbour with a waterfront, downtown streets, three other builders’ cursors and the live SQL inspector](docs/screenshots/maple-harbour.png)](https://br-blue-moon-bhb8l8kl-city.compute.c-10.eu-central-1.aws.neon.tech/city/02f5d1d5-0617-44ff-ab12-aa966e2546a4)
 
 ## Starting landscape
 
@@ -55,6 +55,6 @@ Run `npm test` with Chrome installed, or `npm run test:hosted` to target the dep
 - [Tests](tests/) cover multiplayer behavior and generated landscapes.
 - [Design notes](docs/design.md) and [art studies](docs/art/) show how Pixel City evolved.
 
-[Home screen](docs/screenshots/home.png) · [Build catalogue](docs/screenshots/catalogue.png)
+[Home screen](docs/screenshots/home.png) · [Fresh map](docs/screenshots/juniper-bay.png) · [Build catalogue](docs/screenshots/catalogue.png)
 
 The home screen uses the official Neon [day](https://neon.com/brand/neon-logo-light-mono.svg) and [night](https://neon.com/brand/neon-logo-dark-mono.svg) marks and Jersey 10 pixel lettering.
