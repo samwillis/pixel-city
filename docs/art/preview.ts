@@ -1,6 +1,6 @@
 import "@fontsource/jersey-10/latin-400.css";
-import { shortcuts } from "./buildings";
-import { sprite } from "./sprites";
+import { shortcuts } from "../../src/buildings";
+import { sprite } from "../../src/sprites";
 for (const scale of [5, 2, 1]) {
   const row = document.createElement(scale === 5 ? "main" : "aside");
   document.body.append(row);

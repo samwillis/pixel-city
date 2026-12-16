@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { pool } from "../db";
+import { pool } from "../backend/pool";
 const created: string[] = [];
 test.afterEach(async () => {
   for (const id of created.splice(0))
