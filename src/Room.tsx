@@ -88,7 +88,7 @@ export function Room() {
   const [browse, open] = useState(false);
   const [profile, edit] = useState(false);
   const [sql, inspect] = useState(window.innerWidth >= 1050);
-  const [cursorTab, switchTab] = useState(false);
+  const [cursorTab, switchTab] = useState(true);
   const [pinned, pin] = useState("");
   const [copied, copy] = useState(false);
   const { city, player, status, error } = live;

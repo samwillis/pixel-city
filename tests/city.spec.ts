@@ -21,6 +21,9 @@ async function create(page: Page) {
 }
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
+const showTiles = (p: Page) => p.getByRole("tab", { name: "Tiles" }).click();
+const expectCursors = (p: Page) =>
+  expect(p.getByRole("tab", { name: "Cursors", selected: true })).toBeVisible();
 const rows = (p: Page) => p.locator('tbody tr:not([data-generated="true"])');
 const build = (p: Page, dx = 0, dy = 0) =>
   p.locator(".board").click({ position: { x: 436 + dx, y: 402 + dy } });
@@ -31,6 +34,7 @@ test("two builders share one joined result, with independent rooms", async ({
   await create(a);
   const b = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await b.goto(a.url());
+  await Promise.all([showTiles(a), showTiles(b)]);
   await expect(b.locator(".city .live")).toBeVisible();
   await expect(a.locator(".city span")).toHaveText("2");
   await build(a);
@@ -50,11 +54,13 @@ test("two builders share one joined result, with independent rooms", async ({
   await click(a, "Toggle day and night");
   await expect(b.locator(".actions .lucide-sun")).toBeVisible();
   await b.reload();
+  await showTiles(b);
   await expect(rows(b)).toHaveCount(2);
   await click(b, "Erase");
   await build(b);
   await expect(rows(a)).toHaveCount(1);
   await create(a);
+  await showTiles(a);
   await expect(rows(a)).toHaveCount(0);
   await build(a);
   await expect(rows(a)).toContainText("Cottage");
@@ -70,12 +76,13 @@ test("touch and compact SQL inspector", async ({ browser }) => {
   await create(p);
   await p.locator(".board").tap({ position: { x: 195, y: 424 } });
   await click(p, "Live SQL");
+  await expectCursors(p);
+  await expect(p.locator("pre")).toContainText("FROM presence");
+  await p.getByRole("tab", { name: "Tiles" }).tap();
   await expect(rows(p)).toHaveCount(1);
   await expect(p.getByTestId("latency")).toHaveText(/^\d+ ms$/);
   await expect(p.getByText("JOIN", { exact: true })).toBeVisible();
-  await p.getByRole("tab", { name: "Cursors" }).tap();
-  await expect(p.locator("pre")).toContainText("FROM presence");
-  await p.getByRole("tab", { name: "Tiles" }).tap();
+  await expect(p.locator("pre")).toContainText("FROM tiles");
   await click(p, "Close SQL");
   await p.getByRole("button", { name: "Build catalogue" }).tap();
   const picker = p.getByRole("dialog");
@@ -109,6 +116,7 @@ test("eight simultaneous clients and a full 36 by 36 board", async ({
     await Promise.all(
       all.map((p) => expect(p.locator(".city .live")).toBeVisible()),
     );
+    await Promise.all(all.map(showTiles));
     await expect(page.locator(".city span")).toHaveText("8");
     await Promise.all(all.map((p, i) => build(p, 32 * (i - 4), 16 * (i - 4))));
     await Promise.all(all.map((p) => expect(rows(p)).toHaveCount(8)));
@@ -137,6 +145,7 @@ test("road drag fills skipped cells and edits persist through reconnect", async 
   page,
 }) => {
   await create(page);
+  await showTiles(page);
   await click(page, "Road");
   const board = await page.locator(".board").boundingBox();
   const x = board!.width / 2,
@@ -147,6 +156,8 @@ test("road drag fills skipped cells and edits persist through reconnect", async 
   await page.mouse.up();
   await expect(rows(page)).toHaveCount(5);
   await page.reload();
+  await expectCursors(page);
+  await showTiles(page);
   await expect(rows(page)).toHaveCount(5);
   await expect(page.getByTestId("latency")).toHaveText("— ms");
 });
@@ -155,7 +166,7 @@ test("cursor SQL, fractional positions and separate timing history", async ({
 }) => {
   await create(page);
   const tab = (name: string) => page.getByRole("tab", { name }).click();
-  await tab("Cursors");
+  await expectCursors(page);
   await expect(page.locator("pre")).toContainText("FROM presence");
   await expect(rows(page)).toHaveCount(1);
   const center = await page
@@ -201,6 +212,7 @@ test("catalogue selection previews remotely without creating a tile", async ({
   });
   try {
     await other.goto(page.url());
+    await showTiles(other);
     await expect(other.locator(".city .live")).toBeVisible();
     await click(page, "Build catalogue");
     const dialog = page.getByRole("dialog");
@@ -264,6 +276,7 @@ test("generated water can be erased, repainted and shared", async ({
   browser,
 }) => {
   await create(page);
+  await showTiles(page);
   const natural = (p: Page) => p.locator("tbody tr[data-generated=true]");
   await expect(natural(page).first()).toBeVisible();
   const before = await natural(page).count();
@@ -290,12 +303,14 @@ test("generated water can be erased, repainted and shared", async ({
   });
   try {
     await other.goto(page.url());
+    await showTiles(other);
     await expect(natural(other)).toHaveCount(before);
     const edit = () => build(page, 32 * (x - y), 16 * (x + y - 36));
     await click(page, "Erase");
     await edit();
     await expect(natural(other)).toHaveCount(before - 1);
     await page.reload();
+    await showTiles(page);
     await expect(natural(page)).toHaveCount(before - 1);
     for (const tool of ["Beach", "Water"]) {
       await click(page, "Build catalogue");
@@ -311,6 +326,7 @@ test("generated water can be erased, repainted and shared", async ({
     await page.mouse.up();
     await expect(rows(other)).toHaveCount(5);
     await other.reload();
+    await showTiles(other);
     await expect(rows(other)).toHaveCount(5);
     await expect(natural(other)).toHaveCount(before - 1);
   } finally {
